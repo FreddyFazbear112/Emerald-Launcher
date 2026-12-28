@@ -80,6 +80,55 @@ final class EmeraldJournal: ObservableObject {
         persist()
     }
 
+    func rollEnemyDrop() -> EmeraldLootItem {
+        let animals = ["penguin", "seal", "otter", "rabbit", "cheetah", "warthog", "bear", "tiger", "gorilla", "peacock", "parrot", "condor", "skunk", "sheep", "raccoon"]
+        let rareAnimals = ["half fish", "skeleton dog", "bat", "dragon", "unicorn", "phoenix"]
+        let crystals = ["green", "yellow", "purple", "red"]
+        if Bool.random() {
+            let name = Int.random(in: 0..<100) < 5 ? rareAnimals.randomElement()! : animals.randomElement()!
+            return EmeraldLootItem(kind: .animal, name: name)
+        }
+        return EmeraldLootItem(kind: .crystal, name: "\(crystals.randomElement()!) drive")
+    }
+
+    func rollSpecialReward() -> EmeraldLootItem {
+        let roll = Int.random(in: 0..<100)
+        let kind: EmeraldItemKind = roll < 75 ? .fruit : (roll < 85 ? .seed : (roll < 95 ? .hat : .egg))
+        let rarityRoll = Int.random(in: 0..<100)
+        let rarity = rarityRoll < (kind == .egg ? 70 : 60) ? 0
+            : rarityRoll < (kind == .egg ? 92 : 88) ? 1
+            : rarityRoll < (kind == .egg ? 99 : 98) ? 2 : 3
+        let pools: [EmeraldItemKind: [[String]]] = [
+            .fruit: [
+                ["round fruit", "square fruit", "triangle fruit"],
+                ["hero fruit", "dark fruit", "chao fruit"],
+                ["heart fruit", "mushroom"],
+                ["alternate mushroom"]
+            ],
+            .seed: [
+                ["tasty seed", "round seed", "square seed", "triangle seed"],
+                ["hero seed", "dark seed"],
+                ["strong seed"],
+                []
+            ],
+            .hat: [
+                ["apple", "cardboard box", "pan"],
+                ["paper bag", "empty can", "stump"],
+                ["flower pot", "bucket", "watermelon", "red beanie"],
+                ["blue beanie", "black and white beanie"]
+            ],
+            .egg: [
+                ["white egg", "red egg", "yellow egg", "blue egg", "sky blue egg", "pink egg", "orange egg"],
+                ["brown egg", "purple egg", "green egg", "grey egg", "lime green egg", "black egg"],
+                ["shiny white egg", "shiny red egg", "shiny yellow egg", "shiny blue egg", "shiny sky blue egg", "shiny pink egg", "shiny orange egg", "shiny brown egg", "shiny purple egg", "shiny green egg", "shiny grey egg"],
+                ["shiny lime green egg", "shiny black egg", "silver egg", "gold egg", "ruby egg", "sapphire egg", "emerald egg", "amethyst egg"]
+            ]
+        ]
+        let available = pools[kind]![rarity]
+        let safePool = available.isEmpty ? pools[kind]!.flatMap { $0 } : available
+        return EmeraldLootItem(kind: kind, name: safePool.randomElement()!)
+    }
+
     @discardableResult
     func addEnemyDrop(_ item: EmeraldLootItem, enemyID: Int) -> Bool {
         guard let actID = save.activeActID else { return false }
@@ -146,6 +195,33 @@ final class EmeraldJournal: ObservableObject {
         save.activeActID = nil
         message = "Act cleared! Your items and rings have been added to the journal."
         persist()
+    }
+
+    func clearAct(_ id: String, ringsEarned: Int) {
+        completeAct(id, ringsEarned: ringsEarned, reward: rollSpecialReward())
+    }
+
+    func chooseRandomLevel(gameID: String, levelIDs: [String]) -> String? {
+        guard !levelIDs.isEmpty else { return nil }
+        let choice = levelIDs.randomElement()!
+        save.selectedGameID = gameID
+        save.selectedLevelID = choice
+        save.selectedActID = nil
+        persist()
+        return choice
+    }
+
+    func chooseRandomAct(gameID: String, levelID: String, actIDs: [String]) -> String? {
+        guard !actIDs.isEmpty else { return nil }
+        let remaining = actIDs.filter { !save.knockedOutActIDs.contains($0) }
+        let recent = Set(save.recentActIDs.suffix(5))
+        let candidates = remaining.filter { !recent.contains($0) }
+        let choice = (candidates.isEmpty ? remaining : candidates).randomElement() ?? actIDs.randomElement()!
+        save.selectedGameID = gameID
+        save.selectedLevelID = levelID
+        save.selectedActID = choice
+        persist()
+        return choice
     }
 
     func markLevelCompleted(_ id: String) {
