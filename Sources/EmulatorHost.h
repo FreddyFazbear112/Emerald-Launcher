@@ -7,6 +7,7 @@ bool sonic_emulator_set_directories(const char *system_path, const char *save_pa
 bool sonic_emulator_start(const char *rom_path);
 void sonic_emulator_run_frame(void);
 void sonic_emulator_set_paused(bool paused);
+void sonic_emulator_save_memory(void);
 void sonic_emulator_set_button(unsigned button, bool pressed);
 bool sonic_emulator_copy_frame(uint32_t *destination, size_t capacity, unsigned *width, unsigned *height);
 unsigned sonic_emulator_audio_sample_rate(void);
