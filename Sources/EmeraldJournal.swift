@@ -289,7 +289,7 @@ struct EmeraldInventoryView: View {
                     }
                     ForEach(journal.save.carriedItems) { item in
                         HStack(spacing: 10) {
-                            Image(systemName: item.kind.symbol).foregroundStyle(item.kind == .crystal ? .cyan : .green).frame(width: 24)
+                            Image(systemName: item.kind.symbol).foregroundStyle(item.kind == .crystal ? Color.cyan : Color.green).frame(width: 24)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.name).font(.system(size: 13, weight: .semibold))
                                 Text(item.kind.title.uppercased()).font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
@@ -299,7 +299,7 @@ struct EmeraldInventoryView: View {
                                 journal.toggleLock(item)
                             } label: {
                                 Image(systemName: journal.save.checkpoint.lockedItemIDs.contains(item.id) ? "lock.fill" : "lock.open")
-                                    .foregroundStyle(journal.save.checkpoint.lockedItemIDs.contains(item.id) ? .orange : .secondary)
+                                    .foregroundStyle(journal.save.checkpoint.lockedItemIDs.contains(item.id) ? Color.orange : Color.secondary)
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Toggle item lock")
