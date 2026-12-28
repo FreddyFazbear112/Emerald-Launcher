@@ -8,6 +8,7 @@ struct HandheldView: View {
     @State private var showLevels = false
     @State private var selectedLevel = 1
     @State private var showGarden = false
+    @State private var selectedROM: GameROM?
 
     private let orange = Color(red: 1, green: 0.67, blue: 0.12)
     private let deepGreen = Color(red: 0.04, green: 0.39, blue: 0.22)
@@ -33,6 +34,7 @@ struct HandheldView: View {
             }.padding(.horizontal, 12)
         }
         .sheet(isPresented: $showGarden) { ChaoGardenView() }
+        .sheet(item: $selectedROM) { game in EmulatorPlayerView(game: game) }
         .sheet(isPresented: $showLevels) { levelPicker }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
             do { if let url = try result.get().first { try library.importROM(url) } }
@@ -67,36 +69,74 @@ struct HandheldView: View {
     private var topScreen: some View {
         ZStack {
             LinearGradient(colors: [Color(red: 1, green: 0.76, blue: 0.22), orange], startPoint: .topLeading, endPoint: .bottomTrailing)
-            GeometryReader { g in
-                ForEach(0..<7) { i in
-                    Rectangle().fill(.white.opacity(0.08)).frame(width: 25).rotationEffect(.degrees(-22)).offset(x: CGFloat(i) * g.size.width / 6, y: 0)
-                }
-                Circle().stroke(.black.opacity(0.06), lineWidth: 24).frame(width: 180).offset(x: g.size.width * 0.52, y: 35)
-            }.clipped()
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text("EMERALD GARDEN").font(.system(size: 9, weight: .black)).tracking(1).foregroundStyle(.white)
-                    Spacer()
-                    Label("1,342", systemImage: "circle.fill").font(.system(size: 8, weight: .bold, design: .monospaced))
-                    Image(systemName: "leaf.fill").font(.system(size: 9))
-                }.padding(6).background(.black.opacity(0.82))
-                HStack(alignment: .center) {
-                    Button { showLevels = true } label: {
-                        HStack(spacing: 7) {
-                            Image(systemName: "shuffle").font(.system(size: 12, weight: .black)).padding(7).background(Color.red)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("RANDOM LEVEL").font(.system(size: 9, weight: .black))
-                                Text("Pick from 51 levels or choose one").font(.system(size: 7, weight: .medium))
+            if tab == 2 {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("GAME LIBRARY").font(.system(size: 10, weight: .black)).tracking(1)
+                        Spacer()
+                        Button { importing = true } label: {
+                            Label("IMPORT ROM", systemImage: "plus").font(.system(size: 8, weight: .black))
+                                .padding(6).background(.black.opacity(0.75), in: Capsule())
+                        }.buttonStyle(.plain)
+                    }
+                    if library.games.isEmpty {
+                        Spacer()
+                        Text("NO GAMES YET").font(.system(size: 12, weight: .black))
+                        Text("Import a Mega Drive ROM you own to play it here.").font(.system(size: 8, weight: .medium))
+                        Spacer()
+                    } else {
+                        ScrollView {
+                            VStack(spacing: 5) {
+                                ForEach(library.games) { game in
+                                    Button { selectedROM = game } label: {
+                                        HStack(spacing: 8) {
+                                            Image(systemName: "gamecontroller.fill").font(.system(size: 14))
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                Text(game.title).font(.system(size: 9, weight: .black)).lineLimit(1)
+                                                Text(game.filename).font(.system(size: 7, weight: .medium)).opacity(0.7)
+                                            }
+                                            Spacer()
+                                            Image(systemName: "play.fill").font(.system(size: 9))
+                                        }.foregroundStyle(.white).padding(7).background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 7))
+                                    }.buttonStyle(.plain)
+                                }
                             }
-                            Spacer()
-                        }.foregroundStyle(.white).background(.black.opacity(0.75))
-                    }.buttonStyle(.plain)
-                    Spacer(minLength: 2)
-                    Image(systemName: "leaf.circle.fill").symbolRenderingMode(.palette).foregroundStyle(.white, .green)
-                        .font(.system(size: 67)).shadow(color: .black.opacity(0.2), radius: 4, y: 2)
-                }
-                HStack { Spacer(); Image(systemName: "play.square.fill").foregroundStyle(.red); Image(systemName: "square.grid.2x2.fill").foregroundStyle(.blue); Image(systemName: "gearshape.fill").foregroundStyle(.red) }.font(.system(size: 12))
-            }.padding(10)
+                        }
+                    }
+                    Text("USER-IMPORTED ROMS ONLY").font(.system(size: 7, weight: .bold)).opacity(0.65)
+                }.foregroundStyle(.white).padding(10)
+            } else {
+                GeometryReader { g in
+                    ForEach(0..<7) { i in
+                        Rectangle().fill(.white.opacity(0.08)).frame(width: 25).rotationEffect(.degrees(-22)).offset(x: CGFloat(i) * g.size.width / 6, y: 0)
+                    }
+                    Circle().stroke(.black.opacity(0.06), lineWidth: 24).frame(width: 180).offset(x: g.size.width * 0.52, y: 35)
+                }.clipped()
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text("EMERALD GARDEN").font(.system(size: 9, weight: .black)).tracking(1).foregroundStyle(.white)
+                        Spacer()
+                        Label("1,342", systemImage: "circle.fill").font(.system(size: 8, weight: .bold, design: .monospaced))
+                        Image(systemName: "leaf.fill").font(.system(size: 9))
+                    }.padding(6).background(.black.opacity(0.82))
+                    HStack(alignment: .center) {
+                        Button { showLevels = true } label: {
+                            HStack(spacing: 7) {
+                                Image(systemName: "shuffle").font(.system(size: 12, weight: .black)).padding(7).background(Color.red)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("RANDOM LEVEL").font(.system(size: 9, weight: .black))
+                                    Text("Pick from 51 levels or choose one").font(.system(size: 7, weight: .medium))
+                                }
+                                Spacer()
+                            }.foregroundStyle(.white).background(.black.opacity(0.75))
+                        }.buttonStyle(.plain)
+                        Spacer(minLength: 2)
+                        Image(systemName: "leaf.circle.fill").symbolRenderingMode(.palette).foregroundStyle(.white, .green)
+                            .font(.system(size: 67)).shadow(color: .black.opacity(0.2), radius: 4, y: 2)
+                    }
+                    HStack { Spacer(); Image(systemName: "play.square.fill").foregroundStyle(.red); Image(systemName: "square.grid.2x2.fill").foregroundStyle(.blue); Image(systemName: "gearshape.fill").foregroundStyle(.red) }.font(.system(size: 12))
+                }.foregroundStyle(.white).padding(10)
+            }
         }.aspectRatio(1.78, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
