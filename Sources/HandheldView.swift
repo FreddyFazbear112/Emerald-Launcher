@@ -74,35 +74,43 @@ struct HandheldView: View {
                         Text("GAME LIBRARY").font(.system(size: 10, weight: .black)).tracking(1)
                         Spacer()
                         Button { importing = true } label: {
-                            Label("IMPORT ROM", systemImage: "plus").font(.system(size: 8, weight: .black))
+                            Label("IMPORT GAME", systemImage: "plus").font(.system(size: 8, weight: .black))
                                 .padding(6).background(.black.opacity(0.75), in: Capsule())
                         }.buttonStyle(.plain)
                     }
                     if library.games.isEmpty {
                         Spacer()
                         Text("NO GAMES YET").font(.system(size: 12, weight: .black))
-                        Text("Import a Mega Drive ROM you own to play it here.").font(.system(size: 8, weight: .medium))
+                        Text("Import your own Genesis game or Sonic Adventure 2: Battle disc image.").font(.system(size: 8, weight: .medium))
                         Spacer()
                     } else {
                         ScrollView {
                             VStack(spacing: 5) {
                                 ForEach(library.games) { game in
-                                    Button { selectedROM = game } label: {
-                                        HStack(spacing: 8) {
-                                            Image(systemName: "gamecontroller.fill").font(.system(size: 14))
-                                            VStack(alignment: .leading, spacing: 2) {
-                                                Text(game.title).font(.system(size: 9, weight: .black)).lineLimit(1)
-                                                Text(game.filename).font(.system(size: 7, weight: .medium)).opacity(0.7)
-                                            }
-                                            Spacer()
-                                            Image(systemName: "play.fill").font(.system(size: 9))
-                                        }.foregroundStyle(.white).padding(7).background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 7))
-                                    }.buttonStyle(.plain)
+                                    HStack(spacing: 8) {
+                                        Image(systemName: game.gameSystem == .gameCube ? "leaf.fill" : "gamecontroller.fill")
+                                            .font(.system(size: 14))
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(game.title).font(.system(size: 9, weight: .black)).lineLimit(1)
+                                            Text(game.gameSystem.displayName).font(.system(size: 7, weight: .heavy)).opacity(0.9)
+                                            Text(game.filename).font(.system(size: 7, weight: .medium)).opacity(0.65).lineLimit(1)
+                                        }
+                                        Spacer()
+                                        if game.gameSystem == .genesis {
+                                            Button { selectedROM = game } label: {
+                                                Image(systemName: "play.fill").font(.system(size: 9)).padding(8)
+                                                    .background(.green, in: Circle())
+                                            }.buttonStyle(.plain)
+                                        } else {
+                                            Text("CHAO GARDEN").font(.system(size: 6, weight: .black))
+                                                .padding(6).background(.blue.opacity(0.8), in: Capsule())
+                                        }
+                                    }.foregroundStyle(.white).padding(7).background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 7))
                                 }
                             }
                         }
                     }
-                    Text("USER-IMPORTED ROMS ONLY").font(.system(size: 7, weight: .bold)).opacity(0.65)
+                    Text("USER-IMPORTED GAME FILES ONLY").font(.system(size: 7, weight: .bold)).opacity(0.65)
                 }.foregroundStyle(.white).padding(10)
             } else {
                 GeometryReader { g in
@@ -199,7 +207,7 @@ struct HandheldView: View {
                         ContentUnavailableView(
                             "No games imported",
                             systemImage: "gamecontroller",
-                            description: Text("Import a compatible game ROM from the Library tab. The emulator currently supports Mega Drive / Genesis games.")
+                            description: Text("Import your own Genesis ROMs or Sonic Adventure 2: Battle (USA) GameCube disc image from the Library tab.")
                         )
                     } else {
                         ForEach(library.games) { game in
