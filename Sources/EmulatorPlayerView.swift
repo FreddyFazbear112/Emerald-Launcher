@@ -3,6 +3,7 @@ import SwiftUI
 struct EmulatorPlayerView: View {
     let game: GameROM
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var emulator = EmulatorRuntime()
 
     var body: some View {
@@ -23,6 +24,9 @@ struct EmulatorPlayerView: View {
             }
         }
         .task { emulator.start(romPath: game.fileURL.path) }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { emulator.setPaused(true) }
+        }
         .onDisappear { emulator.stop() }
         .preferredColorScheme(.dark)
     }
