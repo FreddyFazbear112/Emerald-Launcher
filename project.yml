@@ -17,11 +17,11 @@ targets:
         SWIFT_OBJC_BRIDGING_HEADER: "$(SRCROOT)/Sources/EmulatorHost.h"
         'OTHER_LDFLAGS[sdk=iphonesimulator*]':
           - "$(inherited)"
-          - "$(SRCROOT)/build/clownmdemu-sim/Release/libclownmdemu_libretro.a"
+          - "$(SRCROOT)/build/libblastem-sim.a"
         'OTHER_LDFLAGS[sdk=iphoneos*]':
           - "$(inherited)"
-          - "$(SRCROOT)/build/clownmdemu-device/Release/libclownmdemu_libretro.a"
+          - "$(SRCROOT)/build/libblastem-device.a"
         CLANG_C_LANGUAGE_STANDARD: "gnu11"
         HEADER_SEARCH_PATHS:
           - "$(inherited)"
-          - "$(SRCROOT)/Vendor/clownmdemu-libretro/libretro-common/include"
+          - "$(SRCROOT)/Vendor/blastem-libretro/libretro-common/include"
