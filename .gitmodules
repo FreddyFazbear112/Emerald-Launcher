@@ -1,3 +1,6 @@
 [submodule "Vendor/blastem-libretro"]
 	path = Vendor/blastem-libretro
 	url = https://github.com/libretro/blastem
+[submodule "Vendor/iridia-dolphin"]
+	path = Vendor/iridia-dolphin
+	url = https://github.com/IridiaEmu/iridia
