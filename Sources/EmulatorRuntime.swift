@@ -5,7 +5,6 @@ import AVFoundation
 import AudioToolbox
 import QuartzCore
 
-@MainActor
 final class EmulatorRuntime: NSObject, ObservableObject {
     @Published private(set) var image: UIImage?
     @Published private(set) var isStarted = false
