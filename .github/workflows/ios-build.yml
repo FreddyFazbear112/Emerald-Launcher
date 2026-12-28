@@ -30,6 +30,17 @@ jobs:
           make -C Vendor/blastem-libretro -f Makefile.libretro core platform=ios-arm64 target=libblastem.a APPLE_SDK=iphonesimulator APPLE_TARGET=arm64-apple-ios17.0-simulator
           cp Vendor/blastem-libretro/libblastem.a build/libblastem-sim.a
 
+      - name: Remove unsupported Dolphin compiler tuning flag
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          script = Path('Vendor/iridia-dolphin/BuildiOSXCFramework.py')
+          source = script.read_text()
+          if '-mtune=apple-a18' not in source:
+              raise SystemExit('Expected unsupported -mtune=apple-a18 flag was not found; inspect the pinned Dolphin submodule before building.')
+          script.write_text(source.replace('-mtune=apple-a18', ''))
+          PY
+
       - name: Build Dolphin GameCube core for iPhone and simulator
         run: |
           python3 Vendor/iridia-dolphin/BuildiOSXCFramework.py --platforms OS64 SIMULATORARM64 -v
