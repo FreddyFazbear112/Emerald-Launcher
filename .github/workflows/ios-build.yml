@@ -44,15 +44,6 @@ jobs:
             -DUNITY_BUILD=ON
           cmake --build build/clownmdemu-device --config Release
 
-      - name: Assemble ClownMDEmu XCFramework
-        run: |
-          xcodebuild -create-xcframework \
-            -library build/clownmdemu-sim/Release/libclownmdemu_libretro.a \
-            -headers Vendor/clownmdemu-libretro/libretro-common/include \
-            -library build/clownmdemu-device/Release/libclownmdemu_libretro.a \
-            -headers Vendor/clownmdemu-libretro/libretro-common/include \
-            -output build/ClownMDEmu.xcframework
-
       - name: Generate Xcode project
         run: xcodegen generate
 
