@@ -13,40 +13,26 @@ concurrency:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
 
       - name: Install build tools
-        run: brew install xcodegen cmake
+        run: brew install xcodegen
 
-      - name: Build ClownMDEmu for iOS Simulator
+      - name: Build BlastEm for iPhone
         run: |
-          cmake -S Vendor/clownmdemu-libretro -B build/clownmdemu-sim -G Xcode \
-            -DCMAKE_SYSTEM_NAME=iOS \
-            -DCMAKE_OSX_SYSROOT=iphonesimulator \
-            -DCMAKE_OSX_ARCHITECTURES=arm64 \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
-            -DCMAKE_C_STANDARD=11 \
-            -DCMAKE_C_STANDARD_REQUIRED=ON \
-            -DBUILD_SHARED_LIBS=OFF \
-            -DUNITY_BUILD=ON
-          cmake --build build/clownmdemu-sim --config Release
+          mkdir -p build
+          make -C Vendor/blastem-libretro -f Makefile.libretro core platform=ios-arm64 target=libblastem.a APPLE_SDK=iphoneos APPLE_TARGET=arm64-apple-ios17.0
+          cp Vendor/blastem-libretro/libblastem.a build/libblastem-device.a
 
-      - name: Build ClownMDEmu for physical iPhone
+      - name: Build BlastEm for iOS Simulator
         run: |
-          cmake -S Vendor/clownmdemu-libretro -B build/clownmdemu-device -G Xcode \
-            -DCMAKE_SYSTEM_NAME=iOS \
-            -DCMAKE_OSX_SYSROOT=iphoneos \
-            -DCMAKE_OSX_ARCHITECTURES=arm64 \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
-            -DCMAKE_C_STANDARD=11 \
-            -DCMAKE_C_STANDARD_REQUIRED=ON \
-            -DBUILD_SHARED_LIBS=OFF \
-            -DUNITY_BUILD=ON
-          cmake --build build/clownmdemu-device --config Release
+          make -C Vendor/blastem-libretro clean
+          make -C Vendor/blastem-libretro -f Makefile.libretro core platform=ios-arm64 target=libblastem.a APPLE_SDK=iphonesimulator APPLE_TARGET=arm64-apple-ios17.0-simulator
+          cp Vendor/blastem-libretro/libblastem.a build/libblastem-sim.a
 
       - name: Generate Xcode project
         run: xcodegen generate
