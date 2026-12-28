@@ -4,3 +4,6 @@
 [submodule "Vendor/iridia-dolphin"]
 	path = Vendor/iridia-dolphin
 	url = https://github.com/IridiaEmu/iridia
+[submodule "Vendor/sonic-1-forever"]
+	path = Vendor/sonic-1-forever
+	url = https://github.com/idktrolled/sonic-1-forever
