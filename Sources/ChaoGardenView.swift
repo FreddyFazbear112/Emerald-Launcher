@@ -2,16 +2,12 @@ import SwiftUI
 import SceneKit
 
 struct ChaoGardenView: View {
-    @AppStorage("chao.happiness") private var happiness = 62.0
-    @AppStorage("chao.stamina") private var stamina = 48.0
-    @AppStorage("chao.swim") private var swim = 0.0
-    @AppStorage("chao.fly") private var fly = 0.0
-    @AppStorage("chao.run") private var run = 0.0
-    @AppStorage("chao.power") private var power = 0.0
-    @AppStorage("chao.rings") private var rings = 120
-    @State private var message = "Maria is happy to see you!"
-    @State private var selectedAction = "PET"
+    @StateObject private var progress = GardenProgress()
+    @State private var showInventory = false
+    @State private var showTraining = false
     @Environment(\.dismiss) private var dismiss
+
+    private var save: GardenSave { progress.save }
 
     var body: some View {
         ZStack {
@@ -22,89 +18,146 @@ struct ChaoGardenView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .overlay(alignment: .bottomLeading) {
                         VStack(alignment: .leading, spacing: 5) {
-                            Text("EMERALD HILL ACT 1").font(.system(size: 9, weight: .black)).tracking(1.6).foregroundStyle(.yellow)
-                            Text(message).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
-                        }
-                        .padding(12).background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 12)).padding(12)
+                            Text("EMERALD GARDEN").font(.system(size: 9, weight: .black)).tracking(1.6).foregroundStyle(.yellow)
+                            Text(progress.message).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white).lineLimit(2)
+                        }.padding(12).background(.black.opacity(0.58), in: RoundedRectangle(cornerRadius: 12)).padding(12)
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        Button { progress.collectRings() } label: {
+                            Label("+15", systemImage: "circle.fill").font(.system(size: 11, weight: .black))
+                                .foregroundStyle(.yellow).padding(10).background(.black.opacity(0.58), in: Capsule())
+                        }.padding(12)
                     }
                 statsPanel
                 actionBar
+            }
+        }
+        .sheet(isPresented: $showInventory) { inventorySheet }
+        .confirmationDialog("Choose a training course", isPresented: $showTraining, titleVisibility: .visible) {
+            ForEach(TrainingSkill.allCases) { skill in
+                Button(skill.rawValue) { progress.train(skill) }
             }
         }
         .preferredColorScheme(.dark)
     }
 
     private var header: some View {
-        HStack {
-            Button { dismiss() } label: { Image(systemName: "chevron.left").font(.system(size: 16, weight: .bold)).foregroundStyle(.white).padding(10).background(.white.opacity(0.1), in: Circle()) }
+        HStack(spacing: 11) {
+            Button { dismiss() } label: {
+                Image(systemName: "chevron.left").font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(.white).padding(10).background(.white.opacity(0.1), in: Circle())
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text("CHAO GARDEN").font(.system(size: 17, weight: .black, design: .rounded)).tracking(1)
-                Text("MARIA  •  CHILD  •  NEUTRAL").font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(.cyan)
+                Text("\(save.name.uppercased())  •  \(save.stage)  •  LV. \(save.level)")
+                    .font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(.cyan)
             }
             Spacer()
-            Label("\(rings)", systemImage: "circle.fill").font(.system(size: 12, weight: .heavy, design: .monospaced)).foregroundStyle(.yellow)
+            Button { progress.claimDailyReward() } label: {
+                Image(systemName: "gift.fill").foregroundStyle(.yellow).padding(9).background(.white.opacity(0.1), in: Circle())
+            }
+            Label("\(save.rings)", systemImage: "circle.fill")
+                .font(.system(size: 12, weight: .heavy, design: .monospaced)).foregroundStyle(.yellow)
         }.padding(.horizontal, 16).padding(.vertical, 12)
     }
 
     private var statsPanel: some View {
-        VStack(spacing: 9) {
+        VStack(spacing: 8) {
             HStack {
-                Text("MARIA").font(.system(size: 13, weight: .black)).foregroundStyle(.yellow)
+                Text(save.name.uppercased()).font(.system(size: 13, weight: .black)).foregroundStyle(.yellow)
                 Spacer()
-                Text("LEVEL 00  ·  CHILD").font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(.white.opacity(0.6))
+                Text("AGE \(save.ageDays) DAYS  ·  \(save.experience) XP")
+                    .font(.system(size: 8, weight: .bold, design: .monospaced)).foregroundStyle(.white.opacity(0.6))
             }
-            stat("SWIM", swim, .cyan)
-            stat("FLY", fly, .purple)
-            stat("RUN", run, .green)
-            stat("POWER", power, .pink)
-            stat("STAMINA", stamina, .blue)
-            stat("HAPPINESS", happiness, .yellow)
-        }.padding(14).background(Color(red: 0.07, green: 0.12, blue: 0.19), in: RoundedRectangle(cornerRadius: 16))
-            .padding(.horizontal, 12).padding(.bottom, 10)
+            stat("SWIM", save.stats.swim, .cyan)
+            stat("FLY", save.stats.fly, .purple)
+            stat("RUN", save.stats.run, .green)
+            stat("POWER", save.stats.power, .pink)
+            HStack(spacing: 12) {
+                compactStat("STAMINA", save.stats.stamina, .blue)
+                compactStat("HAPPINESS", save.stats.happiness, .yellow)
+                compactStat("HEALTH", save.stats.health, .red)
+            }
+            ProgressView(value: Double(save.experience % 100), total: 100)
+                .tint(.cyan)
+                .overlay(alignment: .leading) {
+                    Text("LEVEL PROGRESS").font(.system(size: 6, weight: .black)).foregroundStyle(.white.opacity(0.65))
+                }
+        }.padding(12).background(Color(red: 0.07, green: 0.12, blue: 0.19), in: RoundedRectangle(cornerRadius: 16))
+            .padding(.horizontal, 12).padding(.bottom, 9)
     }
 
     private func stat(_ name: String, _ value: Double, _ color: Color) -> some View {
         HStack(spacing: 8) {
-            Text(name).font(.system(size: 9, weight: .heavy)).frame(width: 68, alignment: .leading)
+            Text(name).font(.system(size: 8, weight: .heavy)).frame(width: 42, alignment: .leading)
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(.white.opacity(0.12))
                     Capsule().fill(color).frame(width: geo.size.width * min(1, max(0, value / 100)))
                 }
-            }.frame(height: 7)
-            Text(String(format: "%04d", Int(value))).font(.system(size: 9, weight: .bold, design: .monospaced)).frame(width: 34, alignment: .trailing)
+            }.frame(height: 6)
+            Text(String(format: "%03d", Int(value))).font(.system(size: 8, weight: .bold, design: .monospaced)).frame(width: 27, alignment: .trailing)
         }.foregroundStyle(.white)
     }
 
+    private func compactStat(_ name: String, _ value: Double, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(name).font(.system(size: 6, weight: .black)).foregroundStyle(.white.opacity(0.6))
+            Text("\(Int(value))").font(.system(size: 10, weight: .black, design: .monospaced)).foregroundStyle(color)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var actionBar: some View {
-        HStack(spacing: 8) {
-            action("PET", "hand.raised.fill") {
-                happiness = min(100, happiness + 8); message = "Maria loves being petted! ✨"
-            }
-            action("FEED", "leaf.fill") {
-                guard rings >= 10 else { message = "You need 10 rings for a fruit."; return }
-                rings -= 10; stamina = min(100, stamina + 5); happiness = min(100, happiness + 4)
-                message = "Maria enjoyed the garden fruit!"
-            }
-            action("TRAIN", "figure.run") {
-                run = min(100, run + 7); stamina = max(0, stamina - 3); happiness = max(0, happiness - 1)
-                message = "Training improved Maria's running!"
-            }
-            action("PLAY", "sparkles") {
-                happiness = min(100, happiness + 5); swim = min(100, swim + 2)
-                message = "Maria played in the garden!"
-            }
-        }.padding(.horizontal, 12).padding(.bottom, 12)
+        HStack(spacing: 7) {
+            action("PET", "hand.raised.fill") { progress.pet() }
+            action("FEED", "leaf.fill") { progress.feedFruit() }
+            action("TRAIN", "figure.run") { showTraining = true }
+            action("PLAY", "sportscourt.fill") { progress.play() }
+            action("REST", "moon.zzz.fill") { progress.rest() }
+            action("BAG", "backpack.fill") { showInventory = true }
+        }.padding(.horizontal, 10).padding(.bottom, 12)
     }
 
     private func action(_ title: String, _ symbol: String, run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            VStack(spacing: 6) {
-                Image(systemName: symbol).font(.system(size: 17, weight: .bold))
-                Text(title).font(.system(size: 9, weight: .black)).tracking(0.8)
-            }.foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 12)
-                .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+            VStack(spacing: 5) {
+                Image(systemName: symbol).font(.system(size: 15, weight: .bold))
+                Text(title).font(.system(size: 7, weight: .black)).tracking(0.5)
+            }.foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 10)
+                .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
         }.buttonStyle(.plain)
+    }
+
+    private var inventorySheet: some View {
+        NavigationStack {
+            List {
+                Section("GARDEN BAG") {
+                    ForEach(save.inventory) { item in
+                        HStack(spacing: 12) {
+                            Image(systemName: item.kind == .fruit ? "carrot.fill" : item.kind == .seed ? "leaf.fill" : "figure.play")
+                                .foregroundStyle(item.kind == .fruit ? .orange : .green)
+                                .frame(width: 28)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.name).font(.system(size: 14, weight: .bold))
+                                Text(item.kind.rawValue.uppercased()).font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text("×\(item.quantity)").font(.system(size: 14, weight: .black, design: .monospaced))
+                            if item.id == "power-seed" && item.quantity > 0 {
+                                Button("USE") { progress.usePowerSeed() }.font(.system(size: 10, weight: .black))
+                            }
+                        }
+                    }
+                }
+                Section {
+                    Text("Find rings around the garden and claim the daily gift to restock your bag.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("Inventory")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("DONE") { showInventory = false } } }
+        }.presentationDetents([.medium, .large])
     }
 }
 
