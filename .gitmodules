@@ -7,3 +7,9 @@
 [submodule "Vendor/sonic-1-forever"]
 	path = Vendor/sonic-1-forever
 	url = https://github.com/idktrolled/sonic-1-forever
+[submodule "Vendor/sonic-2-absolute"]
+	path = Vendor/sonic-2-absolute
+	url = https://github.com/idktrolled/sonic-2-absolute
+[submodule "Vendor/sonic3air"]
+	path = Vendor/sonic3air
+	url = https://github.com/Eukaryot/sonic3air
