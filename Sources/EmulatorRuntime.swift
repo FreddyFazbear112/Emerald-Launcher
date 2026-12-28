@@ -131,6 +131,10 @@ final class EmulatorRuntime: NSObject, ObservableObject {
         emulationQueue.async { sonic_emulator_set_paused(value) }
     }
 
+    func saveMemory() {
+        emulationQueue.async { sonic_emulator_save_memory() }
+    }
+
     func setButton(_ button: UInt32, pressed: Bool) {
         emulationQueue.async { sonic_emulator_set_button(button, pressed) }
     }
