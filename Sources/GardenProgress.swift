@@ -7,7 +7,7 @@ struct GardenItem: Identifiable, Codable, Equatable {
     var quantity: Int
     var kind: Kind
 
-    enum Kind: String, Codable {
+    enum Kind: String, Codable, Equatable {
         case fruit, seed, toy, animal
     }
 
