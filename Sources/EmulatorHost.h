@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-bool sonic_emulator_set_directories(const char *system_path, const char *save_path);
+bool sonic_emulator_set_directories(const char *system_path, const char *save_path, const char *content_path);
 bool sonic_emulator_start(const char *rom_path);
 void sonic_emulator_run_frame(void);
 void sonic_emulator_set_paused(bool paused);
