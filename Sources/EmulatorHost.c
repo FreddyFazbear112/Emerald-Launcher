@@ -9,6 +9,7 @@
 static uint32_t pixels[FRAME_MAX_W * FRAME_MAX_H];
 static unsigned frame_width = 320, frame_height = 224;
 static bool running = false;
+static bool paused = false;
 static bool buttons[RETRO_DEVICE_ID_JOYPAD_R3 + 1];
 static bool core_initialized = false;
 
@@ -47,6 +48,7 @@ bool sonic_emulator_start(const char *rom_path) {
     if (!rom_path || !rom_path[0]) return false;
     memset(pixels, 0, sizeof(pixels));
     memset(buttons, 0, sizeof(buttons));
+    paused = false;
     retro_set_environment(environment_callback);
     retro_set_video_refresh(video_callback);
     retro_set_audio_sample(audio_sample_callback);
@@ -62,7 +64,8 @@ bool sonic_emulator_start(const char *rom_path) {
     running = true;
     return true;
 }
-void sonic_emulator_run_frame(void) { if (running) retro_run(); }
+void sonic_emulator_run_frame(void) { if (running && !paused) retro_run(); }
+void sonic_emulator_set_paused(bool value) { paused = value; }
 void sonic_emulator_set_button(unsigned button, bool pressed) {
     if (button <= RETRO_DEVICE_ID_JOYPAD_R3) buttons[button] = pressed;
 }
@@ -73,4 +76,5 @@ void sonic_emulator_shutdown(void) {
     if (running) { retro_unload_game(); running = false; }
     if (core_initialized) { retro_deinit(); core_initialized = false; }
     memset(buttons, 0, sizeof(buttons));
+    paused = false;
 }
