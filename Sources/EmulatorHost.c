@@ -1,5 +1,5 @@
 #include "EmulatorHost.h"
-#include "../Vendor/clownmdemu-libretro/libretro-common/include/libretro.h"
+#include "../Vendor/blastem-libretro/libretro-common/include/libretro.h"
 #include <stdatomic.h>
 #include <pthread.h>
 #include <string.h>
