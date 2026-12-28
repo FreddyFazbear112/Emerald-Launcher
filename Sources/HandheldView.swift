@@ -6,6 +6,8 @@ struct HandheldView: View {
     @State private var tab = 0
     @State private var importing = false
     @State private var showLevels = false
+    @State private var showInventory = false
+    @StateObject private var journal = EmeraldJournal()
     @State private var selectedROM: GameROM?
     @StateObject private var modCatalog = GardenModCatalog()
     @State private var showModHub = false
@@ -37,6 +39,7 @@ struct HandheldView: View {
         }
         .sheet(item: $selectedROM) { game in EmulatorPlayerView(game: game) }
         .sheet(isPresented: $showLevels) { levelPicker }
+        .sheet(isPresented: $showInventory) { EmeraldInventoryView(journal: journal) }
         .sheet(isPresented: $showModHub) { ModHubView(catalog: modCatalog, importing: $importingMod) }
         .fileImporter(isPresented: $importingMod, allowedContentTypes: [.folder], allowsMultipleSelection: false) { result in
             do { if let folder = try result.get().first { try modCatalog.installMod(from: folder) } }
@@ -177,8 +180,12 @@ struct HandheldView: View {
                     HStack {
                         Text("EMERALD GARDEN").font(.system(size: 9, weight: .black)).tracking(1).foregroundStyle(.white)
                         Spacer()
-                        Label("1,342", systemImage: "circle.fill").font(.system(size: 8, weight: .bold, design: .monospaced))
-                        Image(systemName: "leaf.fill").font(.system(size: 9))
+                        Label("\(journal.ringTotal)", systemImage: "circle.fill").font(.system(size: 8, weight: .bold, design: .monospaced))
+                        Label("\(journal.save.emblems)", systemImage: "rosette").font(.system(size: 8, weight: .bold, design: .monospaced))
+                        Button { showInventory = true } label: {
+                            Image(systemName: "backpack.fill").font(.system(size: 10, weight: .black))
+                                .padding(5).background(.white.opacity(0.14), in: Circle())
+                        }.buttonStyle(.plain)
                     }.padding(6).background(.black.opacity(0.82))
                     HStack(alignment: .center) {
                         Button { showLevels = true } label: {
@@ -335,6 +342,24 @@ struct HandheldView: View {
                                 Text("Provided by \(item.mod.name)").font(.system(size: 9)).foregroundStyle(.tertiary)
                             }
                         }
+                    }
+                }
+                Section("PROGRESSION JOURNAL") {
+                    HStack {
+                        Label("Acts cleared", systemImage: "flag.checkered")
+                        Spacer()
+                        Text("\(journal.save.clearedActIDs.count)").font(.system(.body, design: .monospaced).weight(.bold))
+                    }
+                    HStack {
+                        Label("Levels completed", systemImage: "checkmark.seal")
+                        Spacer()
+                        Text("\(journal.save.completedLevelIDs.count)").font(.system(.body, design: .monospaced).weight(.bold))
+                    }
+                    Text("Level completion and act completion are stored separately. Your carried items, checkpoint state, rings and rewards are saved in the Emerald Journal.")
+                        .font(.system(size: 10)).foregroundStyle(.secondary)
+                    Button { showInventory = true } label: {
+                        Label("OPEN EMERALD INVENTORY", systemImage: "backpack.fill")
+                            .font(.system(size: 11, weight: .black))
                     }
                 }
                 Section("DIRECT ENGINE LAUNCHERS") {
