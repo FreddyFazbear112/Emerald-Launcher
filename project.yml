@@ -14,7 +14,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Sonic Handheld
         TARGETED_DEVICE_FAMILY: "1"
-        SWIFT_OBJC_BRIDGING_HEADER: Sources/EmulatorHost.h
+        SWIFT_OBJC_BRIDGING_HEADER: "$(SRCROOT)/Sources/EmulatorHost.h"
         OTHER_LDFLAGS:
           - "$(SRCROOT)/build/clownmdemu/Release/libclownmdemu_libretro.a"
         HEADER_SEARCH_PATHS:
