@@ -5,26 +5,182 @@ struct HandheldView: View {
     @EnvironmentObject private var library: GameLibrary
     @State private var tab = 0
     @State private var importing = false
+    @State private var showLevels = false
+    @State private var selectedLevel = 1
+    @State private var showGarden = false
+
+    private let orange = Color(red: 1, green: 0.67, blue: 0.12)
+    private let deepGreen = Color(red: 0.04, green: 0.39, blue: 0.22)
+
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(red: 0.025, green: 0.07, blue: 0.13), .black], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
-            VStack(spacing: 18) {
-                HStack { VStack(alignment: .leading, spacing: 2) { Text("SONIC").font(.system(size: 29, weight: .black, design: .rounded)).italic(); Text("HANDHELD SYSTEM").font(.system(size: 9, weight: .bold, design: .monospaced)).tracking(3).foregroundStyle(.cyan) }; Spacer(); Image(systemName: "gamecontroller.fill").font(.title2).foregroundStyle(.cyan).padding(12).background(.white.opacity(0.08), in: Circle()) }
-                HStack(spacing: 8) { tabButton("GAMES", 0); tabButton("CHAO GARDEN", 1); tabButton("EXTRAS", 2) }
-                Group { if tab == 0 { games } else if tab == 1 { ChaoGardenView() } else { extras } }.frame(maxWidth: .infinity, maxHeight: .infinity)
-            }.padding(.horizontal, 18).padding(.top, 12)
+            LinearGradient(colors: [Color(red: 0.04, green: 0.43, blue: 0.24), Color(red: 0.02, green: 0.25, blue: 0.16)], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
+            GeometryReader { geo in
+                ZStack {
+                    Circle().stroke(.black.opacity(0.10), lineWidth: 24).frame(width: geo.size.width * 1.1).offset(x: -geo.size.width * 0.25, y: -geo.size.height * 0.2)
+                    Circle().stroke(.white.opacity(0.045), lineWidth: 55).frame(width: geo.size.width * 1.4).offset(x: geo.size.width * 0.45, y: geo.size.height * 0.4)
+                }.clipped().ignoresSafeArea()
+            }
+            VStack(spacing: 12) {
+                Spacer(minLength: 4)
+                consoleBody
+                HStack(spacing: 8) {
+                    footerButton("GAMES", icon: "gamecontroller.fill", active: tab == 0) { tab = 0 }
+                    footerButton("GARDEN", icon: "leaf.fill", active: tab == 1) { showGarden = true }
+                    footerButton("LIBRARY", icon: "square.grid.2x2.fill", active: tab == 2) { tab = 2 }
+                }.padding(.horizontal, 22)
+                Spacer(minLength: 4)
+            }.padding(.horizontal, 12)
         }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in do { if let url = try result.get().first { try library.importROM(url) } } catch { library.importError = error.localizedDescription } }
-        .alert("Import failed", isPresented: Binding(get: { library.importError != nil }, set: { if !$0 { library.importError = nil } })) { Button("OK", role: .cancel) { library.importError = nil } } message: { Text(library.importError ?? "") }
+        .sheet(isPresented: $showGarden) { ChaoGardenView() }
+        .sheet(isPresented: $showLevels) { levelPicker }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
+            do { if let url = try result.get().first { try library.importROM(url) } }
+            catch { library.importError = error.localizedDescription }
+        }
+        .alert("Import failed", isPresented: Binding(get: { library.importError != nil }, set: { if !$0 { library.importError = nil } })) {
+            Button("OK", role: .cancel) { library.importError = nil }
+        } message: { Text(library.importError ?? "") }
+        .preferredColorScheme(.dark)
     }
-    private func tabButton(_ name: String, _ index: Int) -> some View { Button { withAnimation(.snappy) { tab = index } } label: { Text(name).font(.system(size: 10, weight: .heavy)).tracking(1).foregroundStyle(tab == index ? .black : .white.opacity(0.7)).frame(maxWidth: .infinity).padding(.vertical, 12).background(tab == index ? Color.cyan : .white.opacity(0.07), in: RoundedRectangle(cornerRadius: 11)) }.buttonStyle(.plain) }
-    private var games: some View {
-        ScrollView { VStack(alignment: .leading, spacing: 16) {
-            HStack { VStack(alignment: .leading, spacing: 4) { Text("YOUR GAME COLLECTION").font(.system(size: 17, weight: .black, design: .rounded)); Text("\(library.games.count) IMPORTED GAMES").font(.system(size: 10, design: .monospaced)).foregroundStyle(.white.opacity(0.5)) }; Spacer(); Button { importing = true } label: { Label("IMPORT", systemImage: "plus").font(.system(size: 11, weight: .black)).padding(12).background(.cyan, in: Capsule()).foregroundStyle(.black) } }
-            if library.games.isEmpty { VStack(spacing: 14) { Image(systemName: "rectangle.stack.badge.plus").font(.system(size: 38)).foregroundStyle(.cyan); Text("BUILD YOUR LIBRARY").font(.system(size: 15, weight: .black)); Text("Import a Sega Genesis ROM you own. Your games stay on this device.").font(.system(size: 12)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center); Button("CHOOSE A ROM") { importing = true }.font(.system(size: 12, weight: .black)).padding(13).background(.cyan, in: Capsule()).foregroundStyle(.black) }.frame(maxWidth: .infinity).padding(.vertical, 48).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 20)) }
-            ForEach(library.games, id: \.id) { game in HStack(spacing: 14) { Image(systemName: "gamecontroller.fill").font(.title).foregroundStyle(.white).frame(width: 62, height: 62).background(LinearGradient(colors: [.blue, .cyan], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 12)); VStack(alignment: .leading, spacing: 5) { Text(game.title).font(.system(size: 14, weight: .bold)); Text(game.filename).font(.system(size: 10, design: .monospaced)).foregroundStyle(.white.opacity(0.5)); Text("SEGA GENESIS").font(.system(size: 8, weight: .heavy)).tracking(1.5).foregroundStyle(.cyan) }; Spacer(); Image(systemName: "chevron.right").foregroundStyle(.white.opacity(0.4)) }.padding(12).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16)) }
-            Text("ROM files are not included. Import only games you have the right to use.").font(.system(size: 10)).foregroundStyle(.white.opacity(0.35))
-        } }
+
+    private var consoleBody: some View {
+        VStack(spacing: 0) {
+            topScreen
+                .padding(8)
+                .background(Color(red: 0.10, green: 0.10, blue: 0.11), in: RoundedRectangle(cornerRadius: 20))
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.6), lineWidth: 3))
+                .rotationEffect(.degrees(-2))
+                .padding(.horizontal, 22)
+                .padding(.bottom, -2)
+            Capsule().fill(LinearGradient(colors: [.white, Color(white: 0.67), .white], startPoint: .top, endPoint: .bottom))
+                .frame(height: 22).overlay(Capsule().stroke(.black.opacity(0.18), lineWidth: 1))
+            bottomDeck
+                .padding(14)
+                .background(LinearGradient(colors: [Color(white: 0.93), Color(white: 0.72)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 24))
+                .overlay(RoundedRectangle(cornerRadius: 24).stroke(.black.opacity(0.22), lineWidth: 2))
+                .shadow(color: .black.opacity(0.25), radius: 16, y: 12)
+                .padding(.horizontal, 10)
+        }
     }
-    private var extras: some View { VStack(spacing: 12) { Text("SYSTEM SETTINGS").font(.system(size: 17, weight: .black)); Text("Display modes, frame-rate controls, controller mapping and save states will be connected to the emulation runtime.").font(.system(size: 12)).foregroundStyle(.white.opacity(0.55)).multilineTextAlignment(.center) }.padding(24) }
+
+    private var topScreen: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 1, green: 0.76, blue: 0.22), orange], startPoint: .topLeading, endPoint: .bottomTrailing)
+            GeometryReader { g in
+                ForEach(0..<7) { i in
+                    Rectangle().fill(.white.opacity(0.08)).frame(width: 25).rotationEffect(.degrees(-22)).offset(x: CGFloat(i) * g.size.width / 6, y: 0)
+                }
+                Circle().stroke(.black.opacity(0.06), lineWidth: 24).frame(width: 180).offset(x: g.size.width * 0.52, y: 35)
+            }.clipped()
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("EMERALD GARDEN").font(.system(size: 9, weight: .black)).tracking(1).foregroundStyle(.white)
+                    Spacer()
+                    Label("1,342", systemImage: "circle.fill").font(.system(size: 8, weight: .bold, design: .monospaced))
+                    Image(systemName: "leaf.fill").font(.system(size: 9))
+                }.padding(6).background(.black.opacity(0.82))
+                HStack(alignment: .center) {
+                    Button { showLevels = true } label: {
+                        HStack(spacing: 7) {
+                            Image(systemName: "shuffle").font(.system(size: 12, weight: .black)).padding(7).background(Color.red)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("RANDOM LEVEL").font(.system(size: 9, weight: .black))
+                                Text("Pick from 51 levels or choose one").font(.system(size: 7, weight: .medium))
+                            }
+                            Spacer()
+                        }.foregroundStyle(.white).background(.black.opacity(0.75))
+                    }.buttonStyle(.plain)
+                    Spacer(minLength: 2)
+                    Image(systemName: "leaf.circle.fill").symbolRenderingMode(.palette).foregroundStyle(.white, .green)
+                        .font(.system(size: 67)).shadow(color: .black.opacity(0.2), radius: 4, y: 2)
+                }
+                HStack { Spacer(); Image(systemName: "play.square.fill").foregroundStyle(.red); Image(systemName: "square.grid.2x2.fill").foregroundStyle(.blue); Image(systemName: "gearshape.fill").foregroundStyle(.red) }.font(.system(size: 12))
+            }.padding(10)
+        }.aspectRatio(1.78, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var bottomDeck: some View {
+        VStack(spacing: 8) {
+            HStack(alignment: .center) {
+                dpad
+                Spacer()
+                ZStack {
+                    RoundedRectangle(cornerRadius: 9).fill(Color(red: 0.12, green: 0.42, blue: 0.28)).frame(width: 142, height: 74)
+                    VStack(spacing: 5) {
+                        Text(tab == 0 ? "EMERALD HILL" : "CHAO WORLD").font(.system(size: 8, weight: .black)).foregroundStyle(.white)
+                        HStack(spacing: 4) {
+                            Circle().fill(.cyan).frame(width: 22, height: 22)
+                            Text(tab == 0 ? "TAP RANDOM LEVEL" : "VISIT YOUR CHAO").font(.system(size: 7, weight: .heavy)).foregroundStyle(.white)
+                        }
+                        Text("TOUCH SCREEN").font(.system(size: 6, weight: .bold)).foregroundStyle(.white.opacity(0.55))
+                    }
+                }
+                Spacer()
+                faceButtons
+            }
+            HStack {
+                Capsule().fill(.black.opacity(0.55)).frame(width: 26, height: 4)
+                Spacer()
+                Circle().fill(.black.opacity(0.6)).frame(width: 10, height: 10)
+                Spacer()
+                Capsule().fill(.black.opacity(0.55)).frame(width: 26, height: 4)
+            }.padding(.horizontal, 22)
+        }
+    }
+
+    private var dpad: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 4).fill(Color(white: 0.25)).frame(width: 23, height: 67)
+            RoundedRectangle(cornerRadius: 4).fill(Color(white: 0.25)).frame(width: 67, height: 23)
+            Image(systemName: "arrowtriangle.up.fill").font(.system(size: 7)).foregroundStyle(.black).offset(y: -15)
+            Image(systemName: "arrowtriangle.down.fill").font(.system(size: 7)).foregroundStyle(.black).offset(y: 15)
+            Image(systemName: "arrowtriangle.left.fill").font(.system(size: 7)).foregroundStyle(.black).offset(x: -15)
+            Image(systemName: "arrowtriangle.right.fill").font(.system(size: 7)).foregroundStyle(.black).offset(x: 15)
+        }.frame(width: 70, height: 70)
+    }
+
+    private var faceButtons: some View {
+        VStack(spacing: 5) {
+            HStack(spacing: 5) { face("X", .blue); face("Y", .green) }
+            HStack(spacing: 5) { face("A", .red); face("B", .orange) }
+        }
+    }
+    private func face(_ title: String, _ color: Color) -> some View {
+        Text(title).font(.system(size: 9, weight: .black)).foregroundStyle(.white)
+            .frame(width: 24, height: 24).background(color, in: Circle()).overlay(Circle().stroke(.black.opacity(0.3), lineWidth: 1))
+            .shadow(color: .black.opacity(0.2), radius: 2, y: 2)
+    }
+
+    private var levelPicker: some View {
+        NavigationStack {
+            List {
+                Section("RANDOM") {
+                    Button("Choose a random level") { selectedLevel = Int.random(in: 1...51); showLevels = false; tab = 0 }
+                }
+                Section("51 LEVELS") {
+                    ForEach(1...51, id: \.self) { level in
+                        Button {
+                            selectedLevel = level; showLevels = false
+                        } label: {
+                            HStack {
+                                Text(String(format: "LEVEL %02d", level))
+                                Spacer()
+                                if selectedLevel == level { Image(systemName: "checkmark").foregroundStyle(.green) }
+                            }
+                        }
+                    }
+                }
+            }.navigationTitle("Level Select").toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showLevels = false } } }
+        }
+    }
+
+    private func footerButton(_ title: String, icon: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon).font(.system(size: 10, weight: .black)).tracking(0.5)
+                .foregroundStyle(active ? .black : .white)
+                .frame(maxWidth: .infinity).padding(.vertical, 13)
+                .background(active ? Color(red: 0.98, green: 0.73, blue: 0.16) : .white.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+        }.buttonStyle(.plain)
+    }
 }
