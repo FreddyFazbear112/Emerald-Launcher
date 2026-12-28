@@ -46,7 +46,7 @@ struct GameROM: Identifiable, Codable {
     @Published private(set) var games: [GameROM] = []
     @Published var importError: String?
 
-    static let acceptedExtensions = GameSystem.genesis.acceptedExtensions.union(GameSystem.gameCube.acceptedExtensions)
+    static let acceptedExtensions = GameSystem.genesis.acceptedExtensions.union(GameSystem.sonic1Forever.acceptedExtensions).union(GameSystem.gameCube.acceptedExtensions)
     static let romContentTypes: [UTType] = [.data]
 
     init() { load() }
