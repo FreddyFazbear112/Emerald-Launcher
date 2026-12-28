@@ -17,11 +17,13 @@ No commercial games, ROMs, disc images, BIOS files or copyrighted game assets ar
 
 Current implementation status
 ------------------------------
-- Genesis core source: BlastEm libretro submodule, pinned to a specific upstream commit.
+- Genesis core source: BlastEm libretro submodule, pinned to upstream commit `efdf9c9018ad8cba7700cd19b9b706da12aa9f0a`.
 - Genesis iOS device and simulator static-core build jobs.
+- Dolphin / Iridia iOS core source pinned to `c19d06c8ee129d20561512798d003786caffbb7a`; CI builds and links its GameCube XCFramework for device and simulator.
+- Game library distinguishes Genesis ROMs from GameCube disc images; SA2: Battle is identified as the Chao Garden source and is never passed to the Genesis core.
 - Native SwiftUI player shell and libretro video/audio/input host.
 - Imported Genesis game files and persistent save RAM.
-- Chao Garden progression UI remains a prototype until the Dolphin GameCube runtime is embedded and connected to SA2: Battle.
+- The Dolphin binary is linked, but its boot/render/controller bridge into Emerald Garden is not complete yet. The Chao Garden must not be presented as playable until that bridge boots the user's SA2: Battle image and has been tested on-device.
 - The 51-stage catalog, act progression, item-drop/inventory loop, all ten characters and final Chao Garden visuals are not yet complete.
 
 Build
