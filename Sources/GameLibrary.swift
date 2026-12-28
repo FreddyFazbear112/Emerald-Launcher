@@ -4,11 +4,13 @@ import UniformTypeIdentifiers
 
 enum GameSystem: String, Codable {
     case genesis
+    case sonic1Forever
     case gameCube
 
     var displayName: String {
         switch self {
         case .genesis: return "MEGA DRIVE / GENESIS"
+        case .sonic1Forever: return "SONIC 1 FOREVER • RSDKv4"
         case .gameCube: return "GAMECUBE • DOLPHIN"
         }
     }
@@ -16,6 +18,7 @@ enum GameSystem: String, Codable {
     var acceptedExtensions: Set<String> {
         switch self {
         case .genesis: return ["bin", "gen", "md", "smd"]
+        case .sonic1Forever: return ["rsdk"]
         case .gameCube: return ["iso", "gcm", "rvz", "gcz", "wia", "ciso"]
         }
     }
@@ -23,6 +26,7 @@ enum GameSystem: String, Codable {
     static func forFileExtension(_ ext: String) -> GameSystem? {
         let value = ext.lowercased()
         if GameSystem.genesis.acceptedExtensions.contains(value) { return .genesis }
+        if GameSystem.sonic1Forever.acceptedExtensions.contains(value) { return .sonic1Forever }
         if GameSystem.gameCube.acceptedExtensions.contains(value) { return .gameCube }
         return nil
     }
@@ -63,7 +67,12 @@ struct GameROM: Identifiable, Codable {
         guard let fileSize = attributes[.size] as? NSNumber, fileSize.int64Value > 0 else {
             throw ImportIssue.empty
         }
-        let limit: Int64 = system == .genesis ? 128 * 1024 * 1024 : 16 * 1024 * 1024 * 1024
+        let limit: Int64
+        switch system {
+        case .genesis: limit = 128 * 1024 * 1024
+        case .sonic1Forever: limit = 2 * 1024 * 1024 * 1024
+        case .gameCube: limit = 16 * 1024 * 1024 * 1024
+        }
         guard fileSize.int64Value <= limit else { throw ImportIssue.tooLarge(system) }
 
         let target = folder.appendingPathComponent(source.lastPathComponent)
@@ -106,15 +115,17 @@ enum ImportIssue: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .format:
-            return "Choose a Genesis ROM (.bin, .gen, .md, .smd) or GameCube image (.iso, .gcm, .rvz, .gcz, .wia, .ciso)."
+            return "Choose a Genesis ROM (.bin, .gen, .md, .smd), Sonic 1 Forever game data (Data.rsdk), or GameCube image (.iso, .gcm, .rvz, .gcz, .wia, .ciso)."
         case .duplicate:
             return "That game file is already imported."
         case .empty:
             return "That game file is empty or could not be read."
         case .tooLarge(let system):
-            return system == .genesis
-                ? "That Genesis ROM is larger than the 128 MB import limit."
-                : "That GameCube image is larger than the 16 GB import limit."
+            switch system {
+            case .genesis: return "That Genesis ROM is larger than the 128 MB import limit."
+            case .sonic1Forever: return "That Sonic 1 Forever data file is larger than the 2 GB import limit."
+            case .gameCube: return "That GameCube image is larger than the 16 GB import limit."
+            }
         }
     }
 }
