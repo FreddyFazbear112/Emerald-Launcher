@@ -1,0 +1,188 @@
+name: Build BlastEm for iOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'blastem/**'
+      - '.github/workflows/build-blastem-ios.yml'
+
+jobs:
+  build-blastem:
+    runs-on: macos-latest
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        submodules: false
+    
+    - name: Clone emerald-garden for patches
+      run: |
+        git clone https://github.com/TheCDJohnson/emerald-garden.git
+    
+    - name: Clone BlastEm
+      run: |
+        git clone https://github.com/libretro/blastem.git
+    
+    - name: Apply Emerald Garden patches
+      run: |
+        cd blastem
+        # Copy wide and smooth files
+        cp ../emerald-garden/genesis/wide.c .
+        cp ../emerald-garden/genesis/wide.h .
+        cp ../emerald-garden/genesis/smooth.c .
+        cp ../emerald-garden/genesis/smooth.h .
+        
+        # Apply vdp.c patch
+        sed -i '' '1069a\
+\
+static int wide_beyond(vdp_context *context, uint32_t at); // Emerald Garden: in wide.c' vdp.c
+        sed -i '' '1120a\
+\
+		//Emerald Garden: a sprite far to the right in the 16:9 picture is not one at 0, which would hide others\
+		if (!context->sprite_draw_list[context->sprite_draws].x_pos && wide_beyond(context, att_addr + 2)) {\
+			context->sprite_draw_list[context->sprite_draws].x_pos = 0x1FF;\
+		}' vdp.c
+        sed -i '' '3062a\
+\
+#include "wide.c" // Emerald Garden\
+#include "smooth.c"' vdp.c
+        sed -i '' '3067a\
+	if (context->output && (context->regs[REG_MODE_2] & BIT_MODE_5) && context->vcounter && context->vcounter <= context->inactive_start) {\
+		wide_line(context, context->vcounter - 1);\
+		smooth_line(context, context->vcounter - 1);\
+	}' vdp.c
+        
+        # Apply genesis.c patch
+        sed -i '' '630,658d' genesis.c
+        sed -i '' '636a\
+	//Emerald Garden: wind the counters back only when called from the resume loop (address set), never from inside m68k_execute.\
+	//That function compares the counter with its own copy of the target, so winding back in there made it run on until the\
+	//counter had gone all the way round again: about 80 seconds of the game in a single frame.\
+	if (address && (context->cycles > MAX_NO_ADJUST || (gen->mars && gen->mars->main->cycles > MAX_NO_ADJUST))) {\
+		uint32_t deduction = mclks - ADJUST_BUFFER;\
+		vdp_adjust_cycles(v_context, deduction);\
+		io_adjust_cycles(gen->io.ports, context->cycles, deduction);\
+		io_adjust_cycles(gen->io.ports+1, context->cycles, deduction);\
+		io_adjust_cycles(gen->io.ports+2, context->cycles, deduction);\
+		if (gen->mapper_type == MAPPER_JCART) {\
+			jcart_adjust_cycles(gen, deduction);\
+		}\
+		context->cycles -= deduction;\
+		z80_adjust_cycles(z_context, deduction);\
+		ym_adjust_cycles(gen->ym, deduction);\
+		if (gen->ym->vgm) {\
+			vgm_adjust_cycles(gen->ym->vgm, deduction);\
+		}\
+		gen->psg->cycles -= deduction;\
+		if (gen->reset_cycle != CYCLE_NEVER) {\
+			gen->reset_cycle -= deduction;\
+		}\
+		event_cycle_adjust(mclks, deduction);\
+		if (gen->expansion) {\
+			scd_adjust_cycle(gen->expansion, deduction);\
+		}\
+		if (gen->mars) {\
+			s32x_adjust_cycles(gen->mars, deduction);\
+		}\
+		gen->last_flush_cycle -= deduction;\
+		gen->last_sync_cycle -= deduction;\
+	}' genesis.c
+        
+        # Apply config.c patch
+        sed -i '' 's/#include "config.h"/#include "config.h"\n#include "genesis.h" \/\/ Emerald Garden/' config.c
+        sed -i '' 's/#ifdef ISLIB$/#ifdef IS_LIB\
+	\/\/Emerald Garden: this said ISLIB, which nothing sets, so a game that touched an address with nothing behind it ended the whole\
+		\/\/process. Say what happened, and go on.\
+		static uint8_t said;\
+		if (said < 20) {\
+			said++;\
+			char what[200];\
+			va_list list;\
+			va_start(list, format);\
+			vsnprintf(what, sizeof(what), format, list);\
+			va_end(list);\
+			what[strcspn(what, "\\n")] = 0;\
+			warning("%s, 68K at %X\\n", what, ((genesis_context *)data)->m68k->pc);\
+		}\
+		return/' config.c
+    
+    - name: Create CMakeLists.txt for iOS
+      run: |
+        cd blastem
+        cat > CMakeLists.txt << 'EOF'
+cmake_minimum_required(VERSION 3.15)
+project(blastem-ios)
+
+set(CMAKE_SYSTEM_NAME iOS)
+set(CMAKE_OSX_ARCHITECTURES arm64)
+set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0")
+set(CMAKE_OSX_SYSROOT iphoneos)
+
+set(BLASTEM_SOURCES
+    68kinst.c
+    backend.c
+    backend_x86.c
+    blastem.c
+    config.c
+    genesis.c
+    io.c
+    romdb.c
+    segacd.c
+    sega_mapper.c
+    serialize.c
+    system.c
+    tern.c
+    util.c
+    vdp.c
+    wide.c
+    smooth.c
+    z80inst.c
+    z80_to_x86.c
+    z80_util.c
+    ym2612.c
+    ym_common.c
+    psg.c
+)
+
+include_directories(${CMAKE_CURRENT_SOURCE_DIR})
+
+add_library(blastem STATIC ${BLASTEM_SOURCES})
+
+target_compile_options(blastem PRIVATE -O2 -Wall -Wextra -Wno-unused-parameter -DIS_LIB)
+target_link_libraries(blastem PRIVATE m)
+EOF
+    
+    - name: Build BlastEm for iOS
+      run: |
+        cd blastem
+        mkdir -p build-ios
+        cd build-ios
+        cmake .. \
+          -DCMAKE_SYSTEM_NAME=iOS \
+          -DCMAKE_OSX_ARCHITECTURES=arm64 \
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+          -DCMAKE_OSX_SYSROOT=iphoneos \
+          -DCMAKE_BUILD_TYPE=Release
+        cmake --build . --config Release
+    
+    - name: Upload compiled library
+      uses: actions/upload-artifact@v4
+      with:
+        name: blastem-ios-arm64
+        path: blastem/build-ios/libblastem.a
+        retention-days: 30
+    
+    - name: Build summary
+      run: |
+        echo "## BlastEm iOS Build Summary" >> $GITHUB_STEP_SUMMARY
+        echo "- ✅ Build completed on macOS runner" >> $GITHUB_STEP_SUMMARY
+        echo "- ✅ Static library: libblastem.a (arm64)" >> $GITHUB_STEP_SUMMARY
+        echo "- ✅ iOS deployment target: 13.0" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "Next steps:" >> $GITHUB_STEP_SUMMARY
+        echo "1. Download the artifact" >> $GITHUB_STEP_SUMMARY
+        echo "2. Place libblastem.a in EmeraldGarden/Emulator/" >> $GITHUB_STEP_SUMMARY
+        echo "3. Update EmulatorBridge.cpp to call actual BlastEm functions" >> $GITHUB_STEP_SUMMARY
