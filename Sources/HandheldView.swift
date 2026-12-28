@@ -110,7 +110,7 @@ struct HandheldView: View {
                             VStack(spacing: 5) {
                                 ForEach(library.games) { game in
                                     HStack(spacing: 8) {
-                                        Image(systemName: game.gameSystem == .gameCube ? "leaf.fill" : "gamecontroller.fill")
+                                        Image(systemName: game.gameSystem == .gameCube ? "leaf.fill" : (game.gameSystem == .sonic1Forever ? "sparkles.tv" : "gamecontroller.fill"))
                                             .font(.system(size: 14))
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(game.title).font(.system(size: 9, weight: .black)).lineLimit(1)
@@ -123,6 +123,9 @@ struct HandheldView: View {
                                                 Image(systemName: "play.fill").font(.system(size: 9)).padding(8)
                                                     .background(.green, in: Circle())
                                             }.buttonStyle(.plain)
+                                        } else if game.gameSystem == .sonic1Forever {
+                                            Text("RSDK DATA").font(.system(size: 6, weight: .black))
+                                                .padding(6).background(.purple.opacity(0.85), in: Capsule())
                                         } else {
                                             Text("CHAO GARDEN").font(.system(size: 6, weight: .black))
                                                 .padding(6).background(.blue.opacity(0.8), in: Capsule())
@@ -261,7 +264,7 @@ struct HandheldView: View {
                         ContentUnavailableView(
                             "No games imported",
                             systemImage: "gamecontroller",
-                            description: Text("Import your own Genesis ROMs or Sonic Adventure 2: Battle (USA) GameCube disc image from the Library tab.")
+                            description: Text("Import your own Genesis ROMs, Sonic 1 Forever Data.rsdk, or Sonic Adventure 2: Battle (USA) disc image from the Library tab.")
                         )
                     } else {
                         ForEach(library.games.filter { $0.gameSystem == .genesis }) { game in
@@ -278,6 +281,26 @@ struct HandheldView: View {
                                     Spacer()
                                     Image(systemName: "chevron.right").foregroundStyle(.secondary)
                                 }
+                            }
+                        }
+                    }
+                }
+                Section("SONIC 1 FOREVER • RETRO ENGINE v4") {
+                    let foreverData = library.games.filter { $0.gameSystem == .sonic1Forever }
+                    if foreverData.isEmpty {
+                        Text("Import your legally obtained Data.rsdk file from the Library tab. A Genesis ROM is not a substitute.")
+                            .font(.system(size: 11)).foregroundStyle(.secondary)
+                    } else {
+                        ForEach(foreverData) { game in
+                            HStack(spacing: 12) {
+                                Image(systemName: "sparkles.tv").foregroundStyle(.purple)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(game.title).font(.system(size: 13, weight: .bold))
+                                    Text("Data.rsdk • user-provided game data").font(.system(size: 10)).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text("RUNTIME INTEGRATION PENDING")
+                                    .font(.system(size: 7, weight: .black)).foregroundStyle(.orange)
                             }
                         }
                     }
