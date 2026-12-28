@@ -20,6 +20,7 @@ static int16_t audio_ring[AUDIO_RING_FRAMES * 2];
 static atomic_uint audio_head = 0;
 static atomic_uint audio_tail = 0;
 static unsigned audio_sample_rate = 44100;
+static double game_frame_rate = 60.0;
 
 static bool environment_callback(unsigned command, void *data) {
     switch (command) {
@@ -115,6 +116,8 @@ bool sonic_emulator_start(const char *rom_path) {
     retro_get_system_av_info(&av_info);
     if (av_info.timing.sample_rate >= 8000.0 && av_info.timing.sample_rate <= 192000.0)
         audio_sample_rate = (unsigned)(av_info.timing.sample_rate + 0.5);
+    if (av_info.timing.fps >= 20.0 && av_info.timing.fps <= 240.0)
+        game_frame_rate = av_info.timing.fps;
     running = true;
     return true;
 }
@@ -147,6 +150,7 @@ bool sonic_emulator_copy_frame(uint32_t *destination, size_t capacity, unsigned 
 }
 
 unsigned sonic_emulator_audio_sample_rate(void) { return audio_sample_rate; }
+double sonic_emulator_frame_rate(void) { return game_frame_rate; }
 
 void sonic_emulator_read_audio(float *output, size_t frames) {
     if (!output) return;
