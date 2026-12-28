@@ -25,6 +25,7 @@ static unsigned audio_sample_rate = 44100;
 static double game_frame_rate = 60.0;
 static char system_directory[PATH_MAX];
 static char save_directory[PATH_MAX];
+static char current_sram_path[PATH_MAX];
 
 static bool environment_callback(unsigned command, void *data) {
     switch (command) {
@@ -98,6 +99,40 @@ bool sonic_emulator_set_directories(const char *system_path, const char *save_pa
     return true;
 }
 
+static void load_save_ram(const char *rom_path) {
+    current_sram_path[0] = '\\0';
+    const char *base = strrchr(rom_path, '/');
+    base = base ? base + 1 : rom_path;
+    char name[PATH_MAX];
+    if (snprintf(name, sizeof(name), "%s", base) >= (int)sizeof(name)) return;
+    char *extension = strrchr(name, '.');
+    if (extension) *extension = '\\0';
+    if (snprintf(current_sram_path, sizeof(current_sram_path), "%s/%s.srm", save_directory, name) >= (int)sizeof(current_sram_path)) {
+        current_sram_path[0] = '\\0';
+        return;
+    }
+    void *memory = retro_get_memory_data(RETRO_MEMORY_SAVE_RAM);
+    size_t size = retro_get_memory_size(RETRO_MEMORY_SAVE_RAM);
+    if (!memory || size == 0) return;
+    FILE *file = fopen(current_sram_path, "rb");
+    if (!file) return;
+    size_t read_count = fread(memory, 1, size, file);
+    fclose(file);
+    (void)read_count;
+}
+
+void sonic_emulator_save_memory(void) {
+    if (!running || !current_sram_path[0]) return;
+    void *memory = retro_get_memory_data(RETRO_MEMORY_SAVE_RAM);
+    size_t size = retro_get_memory_size(RETRO_MEMORY_SAVE_RAM);
+    if (!memory || size == 0) return;
+    FILE *file = fopen(current_sram_path, "wb");
+    if (!file) return;
+    (void)fwrite(memory, 1, size, file);
+    fflush(file);
+    fclose(file);
+}
+
 bool sonic_emulator_start(const char *rom_path) {
     if (running) sonic_emulator_shutdown();
     if (!rom_path || !rom_path[0]) return false;
@@ -129,6 +164,8 @@ bool sonic_emulator_start(const char *rom_path) {
         core_initialized = false;
         return false;
     }
+
+    load_save_ram(rom_path);
 
     struct retro_system_av_info av_info = {0};
     retro_get_system_av_info(&av_info);
@@ -189,7 +226,8 @@ void sonic_emulator_read_audio(float *output, size_t frames) {
 }
 
 void sonic_emulator_shutdown(void) {
-    if (running) { retro_unload_game(); running = false; }
+    if (running) { sonic_emulator_save_memory(); retro_unload_game(); running = false; }
+    current_sram_path[0] = '\\0';
     if (core_initialized) { retro_deinit(); core_initialized = false; }
     for (unsigned i = 0; i <= RETRO_DEVICE_ID_JOYPAD_R3; ++i)
         atomic_store_explicit(&buttons[i], false, memory_order_relaxed);
