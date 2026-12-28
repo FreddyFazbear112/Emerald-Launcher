@@ -6,7 +6,6 @@ struct HandheldView: View {
     @State private var tab = 0
     @State private var importing = false
     @State private var showLevels = false
-    @State private var showGarden = false
     @State private var selectedROM: GameROM?
 
     private let orange = Color(red: 1, green: 0.67, blue: 0.12)
@@ -26,13 +25,12 @@ struct HandheldView: View {
                 consoleBody
                 HStack(spacing: 8) {
                     footerButton("GAMES", icon: "gamecontroller.fill", active: tab == 0) { tab = 0 }
-                    footerButton("GARDEN", icon: "leaf.fill", active: tab == 1) { showGarden = true }
+                    footerButton("GARDEN", icon: "leaf.fill", active: tab == 1) { tab = 1 }
                     footerButton("LIBRARY", icon: "square.grid.2x2.fill", active: tab == 2) { tab = 2 }
                 }.padding(.horizontal, 22)
                 Spacer(minLength: 4)
             }.padding(.horizontal, 12)
         }
-        .sheet(isPresented: $showGarden) { ChaoGardenView() }
         .sheet(item: $selectedROM) { game in EmulatorPlayerView(game: game) }
         .sheet(isPresented: $showLevels) { levelPicker }
         .fileImporter(isPresented: $importing, allowedContentTypes: GameLibrary.romContentTypes, allowsMultipleSelection: false) { result in
@@ -112,6 +110,35 @@ struct HandheldView: View {
                     }
                     Text("USER-IMPORTED GAME FILES ONLY").font(.system(size: 7, weight: .bold)).opacity(0.65)
                 }.foregroundStyle(.white).padding(10)
+            } else if tab == 1 {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("CHAO GARDEN").font(.system(size: 11, weight: .black)).tracking(1)
+                        Spacer()
+                        Image(systemName: "leaf.fill").font(.system(size: 18))
+                    }
+                    Text("POWERED BY SONIC ADVENTURE 2: BATTLE")
+                        .font(.system(size: 7, weight: .heavy)).opacity(0.82)
+                    Spacer(minLength: 2)
+                    if let gardenDisc = library.games.first(where: { $0.gameSystem == .gameCube }) {
+                        Text("SA2: BATTLE DISC IMPORTED").font(.system(size: 9, weight: .black))
+                        Text(gardenDisc.filename).font(.system(size: 7, weight: .medium)).lineLimit(1)
+                        Text("DOLPHIN CORE LINKED • GAME BOOT BRIDGE IN PROGRESS")
+                            .font(.system(size: 6, weight: .bold)).opacity(0.78)
+                    } else {
+                        Text("YOUR CHAO WORLD STARTS WITH SA2: BATTLE")
+                            .font(.system(size: 9, weight: .black))
+                        Text("Import your own Sonic Adventure 2: Battle (USA) GameCube disc image in Library.")
+                            .font(.system(size: 8, weight: .medium))
+                        Button { tab = 2; importing = true } label: {
+                            Label("IMPORT SA2: BATTLE", systemImage: "plus")
+                                .font(.system(size: 8, weight: .black))
+                                .padding(.horizontal, 10).padding(.vertical, 7)
+                                .background(.black.opacity(0.78), in: Capsule())
+                        }.buttonStyle(.plain)
+                    }
+                    Spacer(minLength: 2)
+                }.foregroundStyle(.white).padding(12)
             } else {
                 GeometryReader { g in
                     ForEach(0..<7) { i in
