@@ -1,0 +1,3 @@
+[submodule "Vendor/clownmdemu-libretro"]
+	path = Vendor/clownmdemu-libretro
+	url = https://github.com/Clownacy/clownmdemu-libretro
