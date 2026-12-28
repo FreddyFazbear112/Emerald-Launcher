@@ -331,39 +331,43 @@ struct HandheldView: View {
                 }
                 Section("MODDED LEVELS • AUTOMATICALLY REGISTERED") {
                     let levels = modCatalog.enabledMods.flatMap { mod in mod.levels.map { GardenRegisteredLevel(mod: mod, level: $0) } }
+                    let sourceGames = Array(Set(levels.map { $0.level.game })).sorted()
                     if levels.isEmpty {
-                        Text("Install a compatible level mod in MOD HUB. Its manifest will add zones and acts here automatically.")
+                        Text("Install a compatible level mod in MOD HUB. Its manifest adds levels under their source game, with acts nested inside each level.")
                             .font(.system(size: 12)).foregroundStyle(.secondary)
                     } else {
-                        ForEach(levels) { item in
+                        ForEach(sourceGames, id: \\.self) { sourceGame in
                             DisclosureGroup {
-                                ForEach(item.level.acts, id: \\.self) { act in
-                                    let actID = "\(item.mod.id)::\(item.level.id)::\(act)"
-                                    let isSelected = journal.save.selectedActID == actID
-                                    let isCleared = journal.save.clearedActIDs.contains(actID)
-                                    Button {
-                                        journal.select(gameID: item.level.game, levelID: item.level.id, actID: actID)
-                                    } label: {
-                                        HStack(spacing: 8) {
-                                            Image(systemName: isCleared ? "checkmark.circle.fill" : (isSelected ? "record.circle" : "circle"))
-                                                .foregroundStyle(isCleared ? .green : (isSelected ? .cyan : .secondary))
-                                            Text(act).font(.system(size: 11, weight: isSelected ? .bold : .medium))
-                                            Spacer()
-                                            if isSelected { Text("SELECTED").font(.system(size: 7, weight: .black)).foregroundStyle(.cyan) }
+                                ForEach(levels.filter { $0.level.game == sourceGame }) { item in
+                                    DisclosureGroup {
+                                        ForEach(item.level.acts, id: \\.self) { act in
+                                            let actID = "\(item.mod.id)::\(item.level.id)::\(act)"
+                                            let isSelected = journal.save.selectedActID == actID
+                                            let isCleared = journal.save.clearedActIDs.contains(actID)
+                                            Button {
+                                                journal.select(gameID: item.level.game, levelID: item.level.id, actID: actID)
+                                            } label: {
+                                                HStack(spacing: 8) {
+                                                    Image(systemName: isCleared ? "checkmark.circle.fill" : (isSelected ? "record.circle" : "circle"))
+                                                        .foregroundStyle(isCleared ? .green : (isSelected ? .cyan : .secondary))
+                                                    Text(act).font(.system(size: 11, weight: isSelected ? .bold : .medium))
+                                                    Spacer()
+                                                    if isSelected { Text("SELECTED").font(.system(size: 7, weight: .black)).foregroundStyle(.cyan) }
+                                                }
+                                            }.buttonStyle(.plain)
                                         }
-                                    }.buttonStyle(.plain)
+                                    } label: {
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text(item.level.title).font(.system(size: 12, weight: .bold))
+                                            Text("\(item.level.acts.count) acts • \(item.mod.engine.uppercased())")
+                                                .font(.system(size: 9)).foregroundStyle(.secondary)
+                                            Text("Provided by \(item.mod.name)").font(.system(size: 8)).foregroundStyle(.tertiary)
+                                        }
+                                    }
                                 }
                             } label: {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    HStack {
-                                        Text(item.level.title).font(.system(size: 13, weight: .bold))
-                                        Spacer()
-                                        Text(item.mod.engine.uppercased()).font(.system(size: 8, weight: .black)).foregroundStyle(.green)
-                                    }
-                                    Text("\(item.level.game) • \(item.level.zone) • \(item.level.acts.count) acts")
-                                        .font(.system(size: 10)).foregroundStyle(.secondary)
-                                    Text("Provided by \(item.mod.name)").font(.system(size: 9)).foregroundStyle(.tertiary)
-                                }
+                                Label(sourceGame.uppercased(), systemImage: "gamecontroller.fill")
+                                    .font(.system(size: 11, weight: .black))
                             }
                         }
                     }
