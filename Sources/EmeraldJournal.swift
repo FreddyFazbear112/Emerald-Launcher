@@ -199,9 +199,9 @@ struct EmeraldInventoryView: View {
             List {
                 Section {
                     HStack {
-                        inventoryMetric("RINGS", value: journal.ringTotal, symbol: "circle.fill", color: .yellow)
+                        inventoryMetric("RINGS", value: String(journal.ringTotal), symbol: "circle.fill", color: .yellow)
                         Spacer()
-                        inventoryMetric("EMBLEMS", value: journal.save.emblems, symbol: "rosette", color: .cyan)
+                        inventoryMetric("EMBLEMS", value: String(journal.save.emblems), symbol: "rosette", color: .cyan)
                         Spacer()
                         inventoryMetric("CARRIED", value: "\(journal.save.carriedItems.count)/10", symbol: "backpack.fill", color: .green)
                     }.padding(.vertical, 4)
