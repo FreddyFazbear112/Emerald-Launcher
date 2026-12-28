@@ -100,15 +100,15 @@ bool sonic_emulator_set_directories(const char *system_path, const char *save_pa
 }
 
 static void load_save_ram(const char *rom_path) {
-    current_sram_path[0] = '\\0';
+    current_sram_path[0] = '\0';
     const char *base = strrchr(rom_path, '/');
     base = base ? base + 1 : rom_path;
     char name[PATH_MAX];
     if (snprintf(name, sizeof(name), "%s", base) >= (int)sizeof(name)) return;
     char *extension = strrchr(name, '.');
-    if (extension) *extension = '\\0';
+    if (extension) *extension = '\0';
     if (snprintf(current_sram_path, sizeof(current_sram_path), "%s/%s.srm", save_directory, name) >= (int)sizeof(current_sram_path)) {
-        current_sram_path[0] = '\\0';
+        current_sram_path[0] = '\0';
         return;
     }
     void *memory = retro_get_memory_data(RETRO_MEMORY_SAVE_RAM);
@@ -227,7 +227,7 @@ void sonic_emulator_read_audio(float *output, size_t frames) {
 
 void sonic_emulator_shutdown(void) {
     if (running) { sonic_emulator_save_memory(); retro_unload_game(); running = false; }
-    current_sram_path[0] = '\\0';
+    current_sram_path[0] = '\0';
     if (core_initialized) { retro_deinit(); core_initialized = false; }
     for (unsigned i = 0; i <= RETRO_DEVICE_ID_JOYPAD_R3; ++i)
         atomic_store_explicit(&buttons[i], false, memory_order_relaxed);
