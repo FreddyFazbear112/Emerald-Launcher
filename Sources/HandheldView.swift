@@ -7,6 +7,10 @@ struct HandheldView: View {
     @State private var importing = false
     @State private var showLevels = false
     @State private var selectedROM: GameROM?
+    @StateObject private var modCatalog = GardenModCatalog()
+    @State private var showModHub = false
+    @State private var importingMod = false
+    @State private var modMessage: String?
 
     private let orange = Color(red: 1, green: 0.67, blue: 0.12)
     private let deepGreen = Color(red: 0.04, green: 0.39, blue: 0.22)
@@ -33,6 +37,14 @@ struct HandheldView: View {
         }
         .sheet(item: $selectedROM) { game in EmulatorPlayerView(game: game) }
         .sheet(isPresented: $showLevels) { levelPicker }
+        .sheet(isPresented: $showModHub) { ModHubView(catalog: modCatalog, importing: $importingMod) }
+        .fileImporter(isPresented: $importingMod, allowedContentTypes: [.folder], allowsMultipleSelection: false) { result in
+            do { if let folder = try result.get().first { try modCatalog.installMod(from: folder) } }
+            catch { modMessage = error.localizedDescription }
+        }
+        .alert("Mod Hub", isPresented: Binding(get: { modMessage != nil }, set: { if !$0 { modMessage = nil } })) {
+            Button("OK", role: .cancel) { modMessage = nil }
+        } message: { Text(modMessage ?? "") }
         .fileImporter(isPresented: $importing, allowedContentTypes: GameLibrary.romContentTypes, allowsMultipleSelection: false) { result in
             do { if let url = try result.get().first { try library.importROM(url) } }
             catch { library.importError = error.localizedDescription }
@@ -168,7 +180,10 @@ struct HandheldView: View {
                         Image(systemName: "leaf.circle.fill").symbolRenderingMode(.palette).foregroundStyle(.white, .green)
                             .font(.system(size: 67)).shadow(color: .black.opacity(0.2), radius: 4, y: 2)
                     }
-                    HStack { Spacer(); Image(systemName: "play.square.fill").foregroundStyle(.red); Image(systemName: "square.grid.2x2.fill").foregroundStyle(.blue); Image(systemName: "gearshape.fill").foregroundStyle(.red) }.font(.system(size: 12))
+                    HStack(spacing: 6) {
+                        Button { showLevels = true } label: { Label("LEVELS", systemImage: "square.grid.2x2.fill") }
+                        Button { showModHub = true } label: { Label("MOD HUB", systemImage: "puzzlepiece.extension.fill") }
+                    }.font(.system(size: 8, weight: .black)).buttonStyle(.borderedProminent).tint(.black.opacity(0.78))
                 }.foregroundStyle(.white).padding(10)
             }
         }.aspectRatio(1.78, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 12))
@@ -272,9 +287,31 @@ struct HandheldView: View {
                             .font(.system(size: 11)).foregroundStyle(.secondary)
                     }
                 }
-                Section("LEVEL & ACT CATALOG") {
-                    Text("The catalog is being connected to game-specific level data. Acts will remain grouped inside their parent level and will not count as separate levels.")
-                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                Section("MODDED LEVELS • AUTOMATICALLY REGISTERED") {
+                    let levels = modCatalog.enabledMods.flatMap { mod in mod.levels.map { (mod, $0) } }
+                    if levels.isEmpty {
+                        Text("Install a compatible level mod in MOD HUB. Its manifest will add zones and acts here automatically.")
+                            .font(.system(size: 12)).foregroundStyle(.secondary)
+                    } else {
+                        ForEach(levels, id: \.1.id) { item in
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack { Text(item.1.title).font(.system(size: 13, weight: .bold)); Spacer(); Text(item.0.engine.uppercased()).font(.system(size: 8, weight: .black)).foregroundStyle(.green) }
+                                Text("\(item.1.game) • \(item.1.zone) • \(item.1.acts.count) acts").font(.system(size: 10)).foregroundStyle(.secondary)
+                                Text("Provided by \(item.0.name)").font(.system(size: 9)).foregroundStyle(.tertiary)
+                            }
+                        }
+                    }
+                }
+                Section("DIRECT ENGINE LAUNCHERS") {
+                    ForEach(modCatalog.enabledMods.filter { $0.kind == "campaign" || $0.kind == "standalone" }) { mod in
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack { Text(mod.name).font(.system(size: 13, weight: .bold)); Spacer(); Text("RUNTIME ADAPTER PENDING").font(.system(size: 8, weight: .black)).foregroundStyle(.orange) }
+                            Text("\(mod.engine) • v\(mod.version)").font(.system(size: 10)).foregroundStyle(.secondary)
+                        }
+                    }
+                    if modCatalog.enabledMods.allSatisfy({ $0.kind != "campaign" && $0.kind != "standalone" }) {
+                        Text("Campaign and standalone mods can add their own launch buttons here.").font(.system(size: 11)).foregroundStyle(.secondary)
+                    }
                 }
             }
             .navigationTitle("Choose a Game")
