@@ -7,7 +7,8 @@ struct HandheldView: View {
     @State private var importing = false
     @State private var showLevels = false
     @State private var showGarden = false
-    @State private var selectedROM: GameROM?\n
+    @State private var selectedROM: GameROM?
+
     private let orange = Color(red: 1, green: 0.67, blue: 0.12)
     private let deepGreen = Color(red: 0.04, green: 0.39, blue: 0.22)
 
@@ -31,7 +32,8 @@ struct HandheldView: View {
                 Spacer(minLength: 4)
             }.padding(.horizontal, 12)
         }
-        .sheet(isPresented: $showGarden) { ChaoGardenView() }\n        .sheet(item: $selectedROM) { game in EmulatorPlayerView(game: game) }
+        .sheet(isPresented: $showGarden) { ChaoGardenView() }
+        .sheet(item: $selectedROM) { game in EmulatorPlayerView(game: game) }
         .sheet(isPresented: $showLevels) { levelPicker }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
             do { if let url = try result.get().first { try library.importROM(url) } }
