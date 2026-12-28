@@ -55,6 +55,18 @@ struct HandheldView: View {
         .preferredColorScheme(.dark)
     }
 
+    private func footerButton(_ title: String, icon: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .font(.system(size: 9, weight: .black))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .foregroundStyle(active ? .black : .white)
+                .background(active ? Color.white : Color.black.opacity(0.20), in: Capsule())
+                .overlay(Capsule().stroke(.white.opacity(active ? 0.8 : 0.22), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
     private var consoleBody: some View {
         VStack(spacing: 0) {
             topScreen
