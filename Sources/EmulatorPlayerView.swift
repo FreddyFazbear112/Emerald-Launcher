@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreGraphics
+import CoreFoundation
 import UIKit
 
 struct EmulatorPlayerView: View {
@@ -9,52 +10,93 @@ struct EmulatorPlayerView: View {
     @State private var error: String?
 
     var body: some View {
-        VStack(spacing: 18) {
-            HStack {
-                Button("DONE") { dismiss() }.font(.system(size: 12, weight: .black))
-                Spacer()
-                Text(game.title.uppercased()).font(.system(size: 13, weight: .black)).lineLimit(1)
-                Spacer()
-                Circle().fill(started ? .green : .orange).frame(width: 8, height: 8)
-            }.padding(.horizontal)
-            if started {
-                EmulatorFrameView()
-                    .aspectRatio(4/3, contentMode: .fit)
-                    .background(.black)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .padding(.horizontal)
-                HStack(spacing: 24) {
-                    VStack(spacing: 12) {
-                        control("arrowtriangle.up.fill", .up)
-                        HStack(spacing: 16) { control("arrowtriangle.left.fill", .left); control("arrowtriangle.right.fill", .right) }
-                        control("arrowtriangle.down.fill", .down)
-                    }
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.035, green: 0.16, blue: 0.10), Color(red: 0.015, green: 0.055, blue: 0.04)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            VStack(spacing: 0) {
+                HStack {
+                    Button { dismiss() } label: { Label("HOME", systemImage: "chevron.left").font(.system(size: 11, weight: .black)) }
                     Spacer()
-                    HStack(spacing: 12) { control("A", .a); control("B", .b) }
-                }.padding(.horizontal, 28)
-                HStack { control("START", .start); control("MODE", .mode) }.padding(.bottom, 20)
-            } else if let error {
-                ContentUnavailableView("Unable to start game", systemImage: "exclamationmark.triangle", description: Text(error))
-            } else {
-                ProgressView("Starting emulator…").task {
-                    started = sonic_emulator_start(game.fileURL.path)
-                    if !started { error = "This ROM could not be loaded by the embedded Mega Drive core." }
+                    Text("EMERALD GARDEN").font(.system(size: 12, weight: .black)).tracking(1.2)
+                    Spacer()
+                    Circle().fill(started ? .green : .orange).frame(width: 8, height: 8)
+                }.foregroundStyle(.white).padding(.horizontal, 22).padding(.vertical, 16)
+
+                VStack(spacing: 0) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 19).fill(Color(white: 0.12))
+                        RoundedRectangle(cornerRadius: 14).fill(.black).padding(7)
+                        Group {
+                            if started {
+                                EmulatorFrameView()
+                                    .aspectRatio(4/3, contentMode: .fit)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                    .background(.black)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                                    .padding(12)
+                            } else if let error {
+                                ContentUnavailableView("GAME COULD NOT START", systemImage: "exclamationmark.triangle", description: Text(error)).foregroundStyle(.white)
+                            } else {
+                                ProgressView("STARTING ORIGINAL GAME…").tint(.green).foregroundStyle(.white)
+                            }
+                        }
+                    }
+                    .aspectRatio(1.42, contentMode: .fit)
+                    .overlay(RoundedRectangle(cornerRadius: 19).stroke(.white.opacity(0.55), lineWidth: 3))
+                    .shadow(color: .black.opacity(0.35), radius: 16, y: 10)
+
+                    HStack {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(game.title.uppercased()).font(.system(size: 12, weight: .black))
+                            Text("ORIGINAL GAMEPLAY").font(.system(size: 8, weight: .bold)).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button { sonic_emulator_set_button(2, true); sonic_emulator_set_button(2, false) } label: {
+                            Image(systemName: "pause.fill").font(.system(size: 12, weight: .black)).frame(width: 38, height: 30).background(.black.opacity(0.12), in: Capsule())
+                        }
+                    }.foregroundStyle(.white).padding(.horizontal, 8).padding(.top, 12)
+
+                    Spacer(minLength: 10)
+                    HStack(alignment: .center, spacing: 24) {
+                        dpad
+                        Spacer()
+                        HStack(spacing: 12) { control("B", 0, .orange); control("A", 8, .red) }
+                    }.padding(.horizontal, 24)
+                    HStack(spacing: 18) {
+                        control("SELECT", 2, .gray, wide: true)
+                        control("START", 3, .gray, wide: true)
+                    }.padding(.top, 16).padding(.bottom, 24)
                 }
+                .padding(18)
+                .background(LinearGradient(colors: [Color(white: 0.94), Color(white: 0.72)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 30))
+                .overlay(RoundedRectangle(cornerRadius: 30).stroke(.black.opacity(0.25), lineWidth: 2))
+                .shadow(color: .black.opacity(0.28), radius: 22, y: 14)
+                .padding(.horizontal, 16)
+                Spacer(minLength: 12)
             }
         }
-        .background(Color(red: 0.025, green: 0.035, blue: 0.06).ignoresSafeArea())
-        .preferredColorScheme(.dark)
+        .task {
+            started = sonic_emulator_start(game.fileURL.path)
+            if !started { error = "This file could not be loaded by the current Mega Drive / Genesis emulator core." }
+        }
         .onDisappear { sonic_emulator_shutdown() }
+        .preferredColorScheme(.dark)
     }
 
-    private enum Pad: UInt32 { case up = 4, down = 5, left = 6, right = 7, a = 8, b = 0, start = 3, mode = 2 }
-    private func control(_ title: String, _ pad: Pad) -> some View {
-        Button {} label: {
-            Text(title).font(.system(size: 12, weight: .black)).foregroundStyle(.white)
-                .frame(width: title.count > 1 ? 64 : 48, height: 48)
-                .background(.white.opacity(0.16), in: Circle())
+    private var dpad: some View {
+        VStack(spacing: 0) {
+            control("▲", 4, .black)
+            HStack(spacing: 0) { control("◀", 6, .black); control("▼", 5, .black); control("▶", 7, .black) }
         }
-        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in sonic_emulator_set_button(pad.rawValue, true) }.onEnded { _ in sonic_emulator_set_button(pad.rawValue, false) })
+    }
+
+    private func control(_ title: String, _ id: UInt32, _ color: Color, wide: Bool = false) -> some View {
+        Text(title).font(.system(size: wide ? 8 : 13, weight: .black))
+            .foregroundStyle(.white)
+            .frame(width: wide ? 64 : 43, height: 43)
+            .background(color, in: Capsule())
+            .overlay(Capsule().stroke(.white.opacity(0.28), lineWidth: 1))
+            .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
+            .gesture(DragGesture(minimumDistance: 0).onChanged { _ in sonic_emulator_set_button(id, true) }.onEnded { _ in sonic_emulator_set_button(id, false) })
     }
 }
 
