@@ -34,16 +34,13 @@ final class EmulatorRuntime: NSObject, ObservableObject {
             let root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             let systemURL = root.appendingPathComponent("EmulatorSystem", isDirectory: true)
             let saveURL = root.appendingPathComponent("EmulatorSaves", isDirectory: true)
-            let contentURL = URL(fileURLWithPath: romPath).deletingLastPathComponent()
             let success: Bool
             do {
                 try FileManager.default.createDirectory(at: systemURL, withIntermediateDirectories: true)
                 try FileManager.default.createDirectory(at: saveURL, withIntermediateDirectories: true)
                 let directoriesReady = systemURL.path.withCString { systemPath in
                     saveURL.path.withCString { savePath in
-                        contentURL.path.withCString { contentPath in
-                            sonic_emulator_set_directories(systemPath, savePath, contentPath)
-                        }
+                        sonic_emulator_set_directories(systemPath, savePath)
                     }
                 }
                 success = directoriesReady && romPath.withCString { sonic_emulator_start($0) }
