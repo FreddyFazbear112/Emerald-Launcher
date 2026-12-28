@@ -8,7 +8,7 @@ struct HandheldView: View {
     @State private var showLevels = false
     @State private var selectedLevel = 1
     @State private var showGarden = false
-    @State private var selectedROM: GameROM?
+    @State private var selectedROM: GameROM?\n    @State private var playingLevel: Int?\n    @State private var showLevelGame = false
 
     private let orange = Color(red: 1, green: 0.67, blue: 0.12)
     private let deepGreen = Color(red: 0.04, green: 0.39, blue: 0.22)
@@ -33,7 +33,7 @@ struct HandheldView: View {
                 Spacer(minLength: 4)
             }.padding(.horizontal, 12)
         }
-        .sheet(isPresented: $showGarden) { ChaoGardenView() }
+        .sheet(isPresented: $showGarden) { ChaoGardenView() }\n        .fullScreenCover(isPresented: $showLevelGame) { if let level = playingLevel { PlatformerGameView(level: level) { showLevelGame = false } } }
         .sheet(item: $selectedROM) { game in EmulatorPlayerView(game: game) }
         .sheet(isPresented: $showLevels) { levelPicker }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
@@ -201,7 +201,7 @@ struct HandheldView: View {
                 Section("51 LEVELS") {
                     ForEach(1...51, id: \.self) { level in
                         Button {
-                            selectedLevel = level; showLevels = false
+                            selectedLevel = level; showLevels = false; playingLevel = level; showLevelGame = true
                         } label: {
                             HStack {
                                 Text(String(format: "LEVEL %02d", level))
