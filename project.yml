@@ -15,11 +15,13 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Sonic Handheld
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_OBJC_BRIDGING_HEADER: "$(SRCROOT)/Sources/EmulatorHost.h"
-        OTHER_LDFLAGS:
-          - "-framework"
-          - "ClownMDEmu"
-        FRAMEWORK_SEARCH_PATHS:
-          - "$(SRCROOT)/build"
+        'OTHER_LDFLAGS[sdk=iphonesimulator*]':
+          - "$(inherited)"
+          - "$(SRCROOT)/build/clownmdemu-sim/Release/libclownmdemu_libretro.a"
+        'OTHER_LDFLAGS[sdk=iphoneos*]':
+          - "$(inherited)"
+          - "$(SRCROOT)/build/clownmdemu-device/Release/libclownmdemu_libretro.a"
         CLANG_C_LANGUAGE_STANDARD: "gnu11"
         HEADER_SEARCH_PATHS:
+          - "$(inherited)"
           - "$(SRCROOT)/Vendor/clownmdemu-libretro/libretro-common/include"
