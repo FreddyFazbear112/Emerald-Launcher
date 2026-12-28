@@ -35,7 +35,7 @@ struct HandheldView: View {
         .sheet(isPresented: $showGarden) { ChaoGardenView() }
         .sheet(item: $selectedROM) { game in EmulatorPlayerView(game: game) }
         .sheet(isPresented: $showLevels) { levelPicker }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
+        .fileImporter(isPresented: $importing, allowedContentTypes: GameLibrary.romContentTypes, allowsMultipleSelection: false) { result in
             do { if let url = try result.get().first { try library.importROM(url) } }
             catch { library.importError = error.localizedDescription }
         }
