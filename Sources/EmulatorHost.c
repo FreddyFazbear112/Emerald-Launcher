@@ -3,6 +3,8 @@
 #include <stdatomic.h>
 #include <pthread.h>
 #include <string.h>
+#include <stdio.h>
+#include <limits.h>
 
 #define FRAME_MAX_W 512
 #define FRAME_MAX_H 480
@@ -21,6 +23,8 @@ static atomic_uint audio_head = 0;
 static atomic_uint audio_tail = 0;
 static unsigned audio_sample_rate = 44100;
 static double game_frame_rate = 60.0;
+static char system_directory[PATH_MAX];
+static char save_directory[PATH_MAX];
 
 static bool environment_callback(unsigned command, void *data) {
     switch (command) {
@@ -28,6 +32,16 @@ static bool environment_callback(unsigned command, void *data) {
             return data && (*(enum retro_pixel_format *)data == RETRO_PIXEL_FORMAT_XRGB8888);
         case RETRO_ENVIRONMENT_GET_CAN_DUPE:
             if (data) { *(bool *)data = true; return true; }
+            return false;
+        case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY:
+        case RETRO_ENVIRONMENT_GET_CORE_ASSETS_DIRECTORY:
+            if (data && system_directory[0]) { *(const char **)data = system_directory; return true; }
+            return false;
+        case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY:
+            if (data && save_directory[0]) { *(const char **)data = save_directory; return true; }
+            return false;
+        case RETRO_ENVIRONMENT_GET_CONTENT_DIRECTORY:
+            if (data) { *(const char **)data = NULL; return true; }
             return false;
         case RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME:
         case RETRO_ENVIRONMENT_SET_MESSAGE:
@@ -78,6 +92,13 @@ static int16_t input_state_callback(unsigned port, unsigned device, unsigned ind
     (void)index;
     if (port != 0 || device != RETRO_DEVICE_JOYPAD || id > RETRO_DEVICE_ID_JOYPAD_R3) return 0;
     return atomic_load_explicit(&buttons[id], memory_order_relaxed) ? 1 : 0;
+}
+
+bool sonic_emulator_set_directories(const char *system_path, const char *save_path) {
+    if (!system_path || !save_path || !system_path[0] || !save_path[0]) return false;
+    if (snprintf(system_directory, sizeof(system_directory), "%s", system_path) >= (int)sizeof(system_directory)) return false;
+    if (snprintf(save_directory, sizeof(save_directory), "%s", save_path) >= (int)sizeof(save_directory)) return false;
+    return true;
 }
 
 bool sonic_emulator_start(const char *rom_path) {
