@@ -4,6 +4,7 @@ import UIKit
 import AVFoundation
 import AudioToolbox
 import QuartzCore
+import GameController
 
 final class EmulatorRuntime: NSObject, ObservableObject {
     @Published private(set) var image: UIImage?
@@ -22,6 +23,7 @@ final class EmulatorRuntime: NSObject, ObservableObject {
     private var targetFrameInterval: CFTimeInterval = 1.0 / 60.0
     private var lastDisplayTimestamp: CFTimeInterval = 0
     private var frameAccumulator: CFTimeInterval = 0
+    private var controllerObservers: [NSObjectProtocol] = []
 
     func start(romPath: String) {
         guard !isStarted, !stopping else { return }
@@ -44,6 +46,7 @@ final class EmulatorRuntime: NSObject, ObservableObject {
                 self.lastDisplayTimestamp = 0
                 self.frameAccumulator = 0
                 self.startAudio()
+                self.startControllerSupport()
                 let link = CADisplayLink(target: self, selector: #selector(self.displayTick(_:)))
                 link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 120, preferred: 60)
                 link.add(to: .main, forMode: .common)
@@ -114,8 +117,48 @@ final class EmulatorRuntime: NSObject, ObservableObject {
     }
 
     func setButton(_ button: UInt32, pressed: Bool) {
-        guard isStarted else { return }
         emulationQueue.async { sonic_emulator_set_button(button, pressed) }
+    }
+
+    private func startControllerSupport() {
+        let center = NotificationCenter.default
+        controllerObservers = [
+            center.addObserver(forName: .GCControllerDidConnect, object: nil, queue: .main) { [weak self] notification in
+                guard let controller = notification.object as? GCController else { return }
+                self?.configureController(controller)
+            },
+            center.addObserver(forName: .GCControllerDidDisconnect, object: nil, queue: .main) { [weak self] _ in
+                self?.releaseControllerInputs()
+            }
+        ]
+        GCController.controllers().forEach(configureController)
+        GCController.startWirelessControllerDiscovery(completionHandler: {})
+    }
+
+    private func configureController(_ controller: GCController) {
+        guard let pad = controller.extendedGamepad else { return }
+        pad.buttonA.pressedChangedHandler = { [weak self] _, _, pressed in self?.setButton(8, pressed: pressed) }
+        pad.buttonB.pressedChangedHandler = { [weak self] _, _, pressed in self?.setButton(0, pressed: pressed) }
+        pad.buttonX.pressedChangedHandler = { [weak self] _, _, pressed in self?.setButton(9, pressed: pressed) }
+        pad.buttonY.pressedChangedHandler = { [weak self] _, _, pressed in self?.setButton(1, pressed: pressed) }
+        pad.buttonMenu.pressedChangedHandler = { [weak self] _, _, pressed in self?.setButton(3, pressed: pressed) }
+        pad.buttonOptions?.pressedChangedHandler = { [weak self] _, _, pressed in self?.setButton(2, pressed: pressed) }
+        pad.dpad.valueChangedHandler = { [weak self] _, x, y in
+            self?.setButton(6, pressed: x < -0.5)
+            self?.setButton(7, pressed: x > 0.5)
+            self?.setButton(4, pressed: y > 0.5)
+            self?.setButton(5, pressed: y < -0.5)
+        }
+        pad.leftThumbstick.valueChangedHandler = { [weak self] _, x, y in
+            self?.setButton(6, pressed: x < -0.55)
+            self?.setButton(7, pressed: x > 0.55)
+            self?.setButton(4, pressed: y > 0.55)
+            self?.setButton(5, pressed: y < -0.55)
+        }
+    }
+
+    private func releaseControllerInputs() {
+        for id: UInt32 in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] { setButton(id, pressed: false) }
     }
 
     func stop() {
@@ -127,6 +170,10 @@ final class EmulatorRuntime: NSObject, ObservableObject {
         frameAccumulator = 0
         audioEngine?.stop()
         audioEngine = nil
+        NotificationCenter.default.removeObserver(self)
+        controllerObservers.forEach(NotificationCenter.default.removeObserver)
+        controllerObservers.removeAll()
+        GCController.stopWirelessControllerDiscovery()
         audioSource = nil
         isStarted = false
         isPaused = false
