@@ -149,16 +149,12 @@ final class EmulatorRuntime: NSObject, ObservableObject {
             self?.setButton(4, pressed: y > 0.5)
             self?.setButton(5, pressed: y < -0.5)
         }
-        pad.leftThumbstick.valueChangedHandler = { [weak self] _, x, y in
-            self?.setButton(6, pressed: x < -0.55)
-            self?.setButton(7, pressed: x > 0.55)
-            self?.setButton(4, pressed: y > 0.55)
-            self?.setButton(5, pressed: y < -0.55)
-        }
+
     }
 
     private func releaseControllerInputs() {
-        for id: UInt32 in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] { setButton(id, pressed: false) }
+        let ids: [UInt32] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        for id in ids { setButton(id, pressed: false) }
     }
 
     func stop() {
@@ -170,8 +166,7 @@ final class EmulatorRuntime: NSObject, ObservableObject {
         frameAccumulator = 0
         audioEngine?.stop()
         audioEngine = nil
-        NotificationCenter.default.removeObserver(self)
-        controllerObservers.forEach(NotificationCenter.default.removeObserver)
+        controllerObservers.forEach { NotificationCenter.default.removeObserver($0) }
         controllerObservers.removeAll()
         GCController.stopWirelessControllerDiscovery()
         audioSource = nil
