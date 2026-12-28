@@ -18,6 +18,8 @@
 		A1000011000000000000001 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000012000000000000001 /* HomeView.swift */; };
 		A1000013000000000000001 /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000014000000000000001 /* GameView.swift */; };
 		A1000015000000000000001 /* GardenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000016000000000000001 /* GardenView.swift */; };
+		A1000019000000000000001 /* EmulatorBridge.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A100001A000000000000001 /* EmulatorBridge.cpp */; };
+		A100001B000000000000001 /* EmulatorWrapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100001C000000000000001 /* EmulatorWrapper.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -34,10 +36,13 @@
 		A1000014000000000000001 /* GameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameView.swift; sourceTree = "<group>"; };
 		A1000016000000000000001 /* GardenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GardenView.swift; sourceTree = "<group>"; };
 		A1000018000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A100001A000000000000001 /* EmulatorBridge.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EmulatorBridge.cpp; sourceTree = "<group>"; };
+		A100001C000000000000001 /* EmulatorWrapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmulatorWrapper.swift; sourceTree = "<group>"; };
+		A100001D000000000000001 /* EmulatorBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EmulatorBridge.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		A1000019000000000000001 /* Frameworks */ = {
+		A100001E00000000000001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -47,27 +52,28 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		A100001A00000000000001 = {
+		A100001F00000000000001 = {
 			isa = PBXGroup;
 			children = (
-				A100001B00000000000001 /* EmeraldGarden */,
-				A100001C00000000000001 /* Products */,
+				A100002000000000000001 /* EmeraldGarden */,
+				A10000210000000000001 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		A100001B00000000000001 /* EmeraldGarden */ = {
+		A100002000000000000001 /* EmeraldGarden */ = {
 			isa = PBXGroup;
 			children = (
 				A1000002000000000000001 /* App.swift */,
 				A1000004000000000000001 /* AppManager.swift */,
-				A100001D00000000000001 /* Models */,
-				A100001E00000000000001 /* Views */,
+				A100002200000000000001 /* Models */,
+				A100002300000000000001 /* Views */,
+				A100002400000000000001 /* Emulator */,
 				A1000018000000000000001 /* Info.plist */,
 			);
 			path = EmeraldGarden;
 			sourceTree = "<group>";
 		};
-		A100001D00000000000001 /* Models */ = {
+		A100002200000000000001 /* Models */ = {
 			isa = PBXGroup;
 			children = (
 				A1000006000000000000001 /* Item.swift */,
@@ -80,7 +86,7 @@
 			path = Models;
 			sourceTree = "<group>";
 		};
-		A100001E00000000000001 /* Views */ = {
+		A100002300000000000001 /* Views */ = {
 			isa = PBXGroup;
 			children = (
 				A1000012000000000000001 /* HomeView.swift */,
@@ -90,7 +96,17 @@
 			path = Views;
 			sourceTree = "<group>";
 		};
-		A100001C00000000000001 /* Products */ = {
+		A100002400000000000001 /* Emulator */ = {
+			isa = PBXGroup;
+			children = (
+				A100001D000000000000001 /* EmulatorBridge.h */,
+				A100001A000000000000001 /* EmulatorBridge.cpp */,
+				A100001C000000000000001 /* EmulatorWrapper.swift */,
+			);
+			path = Emulator;
+			sourceTree = "<group>";
+		};
+		A10000210000000000001 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				A1000017000000000000001 /* EmeraldGarden.app */,
@@ -101,13 +117,13 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A100001F00000000000001 /* EmeraldGarden */ = {
+		A100002500000000000001 /* EmeraldGarden */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A100002000000000000001 /* Build configuration list for PBXNativeTarget "EmeraldGarden" */;
+			buildConfigurationList = A100002600000000000001 /* Build configuration list for PBXNativeTarget "EmeraldGarden" */;
 			buildPhases = (
-				A100002100000000000001 /* Sources */,
-				A1000019000000000000001 /* Frameworks */,
-				A100002200000000000001 /* Resources */,
+				A100002700000000000001 /* Sources */,
+				A100001E00000000000001 /* Frameworks */,
+				A100002800000000000001 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -121,19 +137,19 @@
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		A100002300000000000001 /* Project object */ = {
+		A100002900000000000001 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1500;
 				LastUpgradeCheck = 1500;
 				TargetAttributes = {
-					A100001F00000000000001 = {
+					A100002500000000000001 = {
 						CreatedOnToolsVersion = 15.0;
 					};
 				};
 			};
-			buildConfigurationList = A100002400000000000001 /* Build configuration list for PBXProject "EmeraldGarden" */;
+			buildConfigurationList = A100002A00000000000001 /* Build configuration list for PBXProject "EmeraldGarden" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -141,18 +157,18 @@
 				en,
 				Base,
 			);
-			mainGroup = A100001A00000000000001;
-			productRefGroup = A100001C00000000000001 /* Products */;
+			mainGroup = A100001F00000000000001;
+			productRefGroup = A10000210000000000001 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				A100001F00000000000001 /* EmeraldGarden */,
+				A100002500000000000001 /* EmeraldGarden */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		A100002200000000000001 /* Resources */ = {
+		A100002800000000000001 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -162,7 +178,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		A100002100000000000001 /* Sources */ = {
+		A100002700000000000001 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -177,13 +193,15 @@
 				A1000011000000000000001 /* HomeView.swift in Sources */,
 				A1000013000000000000001 /* GameView.swift in Sources */,
 				A1000015000000000000001 /* GardenView.swift in Sources */,
+				A1000019000000000000001 /* EmulatorBridge.cpp in Sources */,
+				A100001B000000000000001 /* EmulatorWrapper.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
-		A100002500000000000001 /* Debug */ = {
+		A100002B00000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -245,7 +263,7 @@
 			};
 			name = Debug;
 		};
-		A100002600000000000001 /* Release */ = {
+		A100002C00000000000001 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -299,7 +317,7 @@
 			};
 			name = Release;
 		};
-		A100002700000000000001 /* Debug */ = {
+		A100002D00000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -329,7 +347,7 @@
 			};
 			name = Debug;
 		};
-		A100002800000000000001 /* Release */ = {
+		A100002E00000000000001 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -362,25 +380,25 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A100002000000000000001 /* Build configuration list for PBXNativeTarget "EmeraldGarden" */ = {
+		A100002600000000000001 /* Build configuration list for PBXNativeTarget "EmeraldGarden" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				A100002700000000000001 /* Debug */,
-				A100002800000000000001 /* Release */,
+				A100002D00000000000001 /* Debug */,
+				A100002E00000000000001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A100002400000000000001 /* Build configuration list for PBXProject "EmeraldGarden" */ = {
+		A100002A00000000000001 /* Build configuration list for PBXProject "EmeraldGarden" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				A100002500000000000001 /* Debug */,
-				A100002600000000000001 /* Release */,
+				A100002B00000000000001 /* Debug */,
+				A100002C00000000000001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 	};
-	rootObject = A100002300000000000001 /* Project object */;
+	rootObject = A100002900000000000001 /* Project object */;
 }
