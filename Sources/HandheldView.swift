@@ -195,32 +195,38 @@ struct HandheldView: View {
     private var levelPicker: some View {
         NavigationStack {
             List {
-                Section("RANDOM") {
-                    Button("Choose a random level") { selectedLevel = Int.random(in: 1...51); showLevels = false; tab = 0 }
-                }
-                Section("51 LEVELS") {
-                    ForEach(1...51, id: \.self) { level in
-                        Button {
-                            selectedLevel = level; showLevels = false; playingLevel = level; showLevelGame = true
-                        } label: {
-                            HStack {
-                                Text(String(format: "LEVEL %02d", level))
-                                Spacer()
-                                if selectedLevel == level { Image(systemName: "checkmark").foregroundStyle(.green) }
+                Section("PLAYABLE") {
+                    Button {
+                        selectedLevel = 1; showLevels = false; playingLevel = 1; showLevelGame = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "play.rectangle.fill").foregroundStyle(.green)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("EMERALD RUN — ENGINE TEST").font(.system(size: 13, weight: .bold))
+                                Text("One playable prototype stage").font(.system(size: 11)).foregroundStyle(.secondary)
                             }
+                            Spacer()
+                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
                         }
                     }
                 }
-            }.navigationTitle("Level Select").toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showLevels = false } } }
+                Section("CAMPAIGN") {
+                    ForEach(2...51, id: \.self) { level in
+                        HStack {
+                            Text(String(format: "LEVEL %02d", level))
+                            Spacer()
+                            Text("IN DEVELOPMENT").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+                            Image(systemName: "lock.fill").font(.system(size: 10)).foregroundStyle(.tertiary)
+                        }
+                    }
+                }
+                Section {
+                    Text("The remaining stages will appear here as their level layouts, hazards, enemies and objectives are built. They are not playable yet.")
+                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("Level Select")
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showLevels = false } } }
         }
     }
 
-    private func footerButton(_ title: String, icon: String, active: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: icon).font(.system(size: 10, weight: .black)).tracking(0.5)
-                .foregroundStyle(active ? .black : .white)
-                .frame(maxWidth: .infinity).padding(.vertical, 13)
-                .background(active ? Color(red: 0.98, green: 0.73, blue: 0.16) : .white.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-        }.buttonStyle(.plain)
-    }
-}
