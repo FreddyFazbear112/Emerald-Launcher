@@ -166,10 +166,11 @@ final class EmeraldJournal: ObservableObject {
     }
 
     func checkpointReached(defeatedEnemyIDs: Set<Int>? = nil) {
+        let current = save.activeActID.flatMap { save.actSnapshots[$0] } ?? save.checkpoint
         save.checkpoint = EmeraldActSnapshot(
             items: save.carriedItems,
-            defeatedEnemyIDs: defeatedEnemyIDs ?? save.checkpoint.defeatedEnemyIDs,
-            lockedItemIDs: save.checkpoint.lockedItemIDs
+            defeatedEnemyIDs: defeatedEnemyIDs ?? current.defeatedEnemyIDs,
+            lockedItemIDs: current.lockedItemIDs
         )
         if let actID = save.activeActID { save.actSnapshots[actID] = save.checkpoint }
         message = "Checkpoint secured. Your carried items are safe."
@@ -178,6 +179,9 @@ final class EmeraldJournal: ObservableObject {
 
     func playerDied() {
         save.carriedItems = save.checkpoint.items
+        if let actID = save.activeActID {
+            save.actSnapshots[actID] = save.checkpoint
+        }
         message = "You lost the items collected after your last checkpoint."
         persist()
     }
@@ -213,7 +217,11 @@ final class EmeraldJournal: ObservableObject {
 
     func chooseRandomAct(gameID: String, levelID: String, actIDs: [String]) -> String? {
         guard !actIDs.isEmpty else { return nil }
-        let remaining = actIDs.filter { !save.knockedOutActIDs.contains($0) }
+        var remaining = actIDs.filter { !save.knockedOutActIDs.contains($0) }
+        if remaining.isEmpty {
+            save.knockedOutActIDs.subtract(actIDs)
+            remaining = actIDs
+        }
         let recent = Set(save.recentActIDs.suffix(5))
         let candidates = remaining.filter { !recent.contains($0) }
         let choice = (candidates.isEmpty ? remaining : candidates).randomElement() ?? actIDs.randomElement()!
