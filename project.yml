@@ -1,0 +1,16 @@
+name: SonicIOS
+options:
+  bundleIdPrefix: com.freddybear
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  SonicIOS:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.freddybear.sonicios
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Sonic Handheld
+        TARGETED_DEVICE_FAMILY: "1"
