@@ -92,7 +92,7 @@ final class EmulatorRuntime: NSObject, ObservableObject {
                     bitsPerComponent: 8, bitsPerPixel: 32,
                     bytesPerRow: Int(width) * 4,
                     space: CGColorSpaceCreateDeviceRGB(),
-                    bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue),
+                    bitmapInfo: CGBitmapInfo.byteOrder32Little.union(CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue)),
                     provider: provider, decode: nil, shouldInterpolate: false,
                     intent: .defaultIntent
                    ) {
