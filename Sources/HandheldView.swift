@@ -6,10 +6,8 @@ struct HandheldView: View {
     @State private var tab = 0
     @State private var importing = false
     @State private var showLevels = false
-    @State private var selectedLevel = 1
     @State private var showGarden = false
-    @State private var selectedROM: GameROM?\n    @State private var playingLevel: Int?\n    @State private var showLevelGame = false
-
+    @State private var selectedROM: GameROM?\n
     private let orange = Color(red: 1, green: 0.67, blue: 0.12)
     private let deepGreen = Color(red: 0.04, green: 0.39, blue: 0.22)
 
@@ -33,8 +31,7 @@ struct HandheldView: View {
                 Spacer(minLength: 4)
             }.padding(.horizontal, 12)
         }
-        .sheet(isPresented: $showGarden) { ChaoGardenView() }\n        .fullScreenCover(isPresented: $showLevelGame) { if let level = playingLevel { PlatformerGameView(level: level) { showLevelGame = false } } }
-        .sheet(item: $selectedROM) { game in EmulatorPlayerView(game: game) }
+        .sheet(isPresented: $showGarden) { ChaoGardenView() }\n        .sheet(item: $selectedROM) { game in EmulatorPlayerView(game: game) }
         .sheet(isPresented: $showLevels) { levelPicker }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
             do { if let url = try result.get().first { try library.importROM(url) } }
@@ -195,38 +192,39 @@ struct HandheldView: View {
     private var levelPicker: some View {
         NavigationStack {
             List {
-                Section("PLAYABLE") {
-                    Button {
-                        selectedLevel = 1; showLevels = false; playingLevel = 1; showLevelGame = true
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "play.rectangle.fill").foregroundStyle(.green)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("EMERALD RUN — ENGINE TEST").font(.system(size: 13, weight: .bold))
-                                Text("One playable prototype stage").font(.system(size: 11)).foregroundStyle(.secondary)
+                Section("YOUR GAME LIBRARY") {
+                    if library.games.isEmpty {
+                        ContentUnavailableView(
+                            "No games imported",
+                            systemImage: "gamecontroller",
+                            description: Text("Import a compatible game ROM from the Library tab. The emulator currently supports Mega Drive / Genesis games.")
+                        )
+                    } else {
+                        ForEach(library.games) { game in
+                            Button {
+                                showLevels = false
+                                selectedROM = game
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "gamecontroller.fill").foregroundStyle(.green)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(game.title).font(.system(size: 13, weight: .bold))
+                                        Text("Open original game in emulator").font(.system(size: 11)).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                                }
                             }
-                            Spacer()
-                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
                         }
                     }
                 }
-                Section("CAMPAIGN") {
-                    ForEach(2...51, id: \.self) { level in
-                        HStack {
-                            Text(String(format: "LEVEL %02d", level))
-                            Spacer()
-                            Text("IN DEVELOPMENT").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
-                            Image(systemName: "lock.fill").font(.system(size: 10)).foregroundStyle(.tertiary)
-                        }
-                    }
-                }
-                Section {
-                    Text("The remaining stages will appear here as their level layouts, hazards, enemies and objectives are built. They are not playable yet.")
+                Section("LEVEL & ACT CATALOG") {
+                    Text("The catalog is being connected to game-specific level data. Acts will remain grouped inside their parent level and will not count as separate levels.")
                         .font(.system(size: 12)).foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("Level Select")
+            .navigationTitle("Choose a Game")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showLevels = false } } }
         }
     }
-
+}
