@@ -255,7 +255,7 @@ struct EmeraldInventoryView: View {
         .preferredColorScheme(.dark)
     }
 
-    private func inventoryMetric(_ title: String, value: some StringProtocol, symbol: String, color: Color) -> some View {
+    private func inventoryMetric(_ title: String, value: String, symbol: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Label(title, systemImage: symbol).font(.system(size: 8, weight: .black)).foregroundStyle(.secondary)
             Text(value).font(.system(size: 18, weight: .black, design: .rounded)).foregroundStyle(color)
