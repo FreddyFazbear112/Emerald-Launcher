@@ -16,6 +16,10 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_OBJC_BRIDGING_HEADER: "$(SRCROOT)/Sources/EmulatorHost.h"
         OTHER_LDFLAGS:
-          - "$(SRCROOT)/build/clownmdemu/Release/libclownmdemu_libretro.a"
+          - "-framework"
+          - "ClownMDEmu"
+        FRAMEWORK_SEARCH_PATHS:
+          - "$(SRCROOT)/build"
+        CLANG_C_LANGUAGE_STANDARD: "gnu11"
         HEADER_SEARCH_PATHS:
           - "$(SRCROOT)/Vendor/clownmdemu-libretro/libretro-common/include"
