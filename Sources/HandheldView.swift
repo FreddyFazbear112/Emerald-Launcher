@@ -349,7 +349,7 @@ struct HandheldView: View {
                                             } label: {
                                                 HStack(spacing: 8) {
                                                     Image(systemName: isCleared ? "checkmark.circle.fill" : (isSelected ? "record.circle" : "circle"))
-                                                        .foregroundStyle(isCleared ? .green : (isSelected ? .cyan : .secondary))
+                                                        .foregroundStyle(isCleared ? Color.green : (isSelected ? Color.cyan : Color.secondary))
                                                     Text(act).font(.system(size: 11, weight: isSelected ? .bold : .medium))
                                                     Spacer()
                                                     if isSelected { Text("SELECTED").font(.system(size: 7, weight: .black)).foregroundStyle(.cyan) }
