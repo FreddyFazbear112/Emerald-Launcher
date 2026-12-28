@@ -202,7 +202,7 @@ final class EmulatorRuntime: NSObject, ObservableObject {
     private func startAudio() {
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .game, options: [.mixWithOthers])
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
             try session.setActive(true)
             let sampleRate = Double(max(8000, sonic_emulator_audio_sample_rate()))
             guard let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sampleRate, channels: 2, interleaved: true) else {
