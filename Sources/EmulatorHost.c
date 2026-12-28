@@ -25,7 +25,6 @@ static unsigned audio_sample_rate = 44100;
 static double game_frame_rate = 60.0;
 static char system_directory[PATH_MAX];
 static char save_directory[PATH_MAX];
-static char content_directory[PATH_MAX];
 
 static bool environment_callback(unsigned command, void *data) {
     switch (command) {
@@ -40,9 +39,6 @@ static bool environment_callback(unsigned command, void *data) {
             return false;
         case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY:
             if (data && save_directory[0]) { *(const char **)data = save_directory; return true; }
-            return false;
-        case RETRO_ENVIRONMENT_GET_CONTENT_DIRECTORY:
-            if (data && content_directory[0]) { *(const char **)data = content_directory; return true; }
             return false;
         case RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME:
         case RETRO_ENVIRONMENT_SET_MESSAGE:
@@ -95,11 +91,10 @@ static int16_t input_state_callback(unsigned port, unsigned device, unsigned ind
     return atomic_load_explicit(&buttons[id], memory_order_relaxed) ? 1 : 0;
 }
 
-bool sonic_emulator_set_directories(const char *system_path, const char *save_path, const char *content_path) {
-    if (!system_path || !save_path || !content_path || !system_path[0] || !save_path[0] || !content_path[0]) return false;
+bool sonic_emulator_set_directories(const char *system_path, const char *save_path) {
+    if (!system_path || !save_path || !system_path[0] || !save_path[0]) return false;
     if (snprintf(system_directory, sizeof(system_directory), "%s", system_path) >= (int)sizeof(system_directory)) return false;
     if (snprintf(save_directory, sizeof(save_directory), "%s", save_path) >= (int)sizeof(save_directory)) return false;
-    if (snprintf(content_directory, sizeof(content_directory), "%s", content_path) >= (int)sizeof(content_directory)) return false;
     return true;
 }
 
