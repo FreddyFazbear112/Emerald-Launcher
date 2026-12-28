@@ -10,15 +10,13 @@ static uint32_t pixels[FRAME_MAX_W * FRAME_MAX_H];
 static unsigned frame_width = 320, frame_height = 224;
 static bool running = false;
 static bool buttons[RETRO_DEVICE_ID_JOYPAD_R3 + 1];
+static bool core_initialized = false;
 
 static bool environment_callback(unsigned command, void *data) {
     switch (command) {
         case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT:
             return data && (*(enum retro_pixel_format *)data == RETRO_PIXEL_FORMAT_XRGB8888);
         case RETRO_ENVIRONMENT_GET_CAN_DUPE:
-            if (data) { *(bool *)data = true; return true; }
-            return false;
-        case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS:
             if (data) { *(bool *)data = true; return true; }
             return false;
         case RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME:
@@ -56,10 +54,11 @@ bool sonic_emulator_start(const char *rom_path) {
     retro_set_input_poll(input_poll_callback);
     retro_set_input_state(input_state_callback);
     retro_init();
+    core_initialized = true;
     retro_set_controller_port_device(0, RETRO_DEVICE_JOYPAD);
     struct retro_game_info game = {0};
     game.path = rom_path;
-    if (!retro_load_game(&game)) { retro_deinit(); return false; }
+    if (!retro_load_game(&game)) { retro_deinit(); core_initialized = false; return false; }
     running = true;
     return true;
 }
@@ -71,5 +70,7 @@ const uint32_t *sonic_emulator_framebuffer(void) { return pixels; }
 unsigned sonic_emulator_frame_width(void) { return frame_width; }
 unsigned sonic_emulator_frame_height(void) { return frame_height; }
 void sonic_emulator_shutdown(void) {
-    if (running) { retro_unload_game(); retro_deinit(); running = false; }
+    if (running) { retro_unload_game(); running = false; }
+    if (core_initialized) { retro_deinit(); core_initialized = false; }
+    memset(buttons, 0, sizeof(buttons));
 }
