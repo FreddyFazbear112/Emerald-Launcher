@@ -65,3 +65,12 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath build/SonicIOS.xcarchive \
             CODE_SIGNING_ALLOWED=NO archive
+
+      - name: Upload unsigned iOS archive
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Emerald-Launcher-unsigned-xcarchive
+          path: build/SonicIOS.xcarchive
+          if-no-files-found: error
+          retention-days: 7
