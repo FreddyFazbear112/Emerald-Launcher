@@ -14,7 +14,3 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Sonic Handheld
         TARGETED_DEVICE_FAMILY: "1"
-        OTHER_LDFLAGS:
-          - "$(SRCROOT)/build/clownmdemu/Release/libclownmdemu_libretro.a"
-        HEADER_SEARCH_PATHS:
-          - "$(SRCROOT)/Vendor/clownmdemu-libretro/libretro-common/include"
