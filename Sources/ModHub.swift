@@ -142,6 +142,13 @@ enum ModInstallError: LocalizedError {
     }
 }
 
+
+struct GardenRegisteredLevel: Identifiable {
+    let mod: InstalledGardenMod
+    let level: GardenModLevel
+    var id: String { "\(mod.id)::\(level.id)" }
+}
+
 struct ModHubView: View {
     @ObservedObject var catalog: GardenModCatalog
     @Binding var importing: Bool

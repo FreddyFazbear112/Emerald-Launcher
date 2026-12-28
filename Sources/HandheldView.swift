@@ -288,16 +288,16 @@ struct HandheldView: View {
                     }
                 }
                 Section("MODDED LEVELS • AUTOMATICALLY REGISTERED") {
-                    let levels = modCatalog.enabledMods.flatMap { mod in mod.levels.map { (mod, $0) } }
+                    let levels = modCatalog.enabledMods.flatMap { mod in mod.levels.map { GardenRegisteredLevel(mod: mod, level: $0) } }
                     if levels.isEmpty {
                         Text("Install a compatible level mod in MOD HUB. Its manifest will add zones and acts here automatically.")
                             .font(.system(size: 12)).foregroundStyle(.secondary)
                     } else {
-                        ForEach(levels, id: \.1.id) { item in
+                        ForEach(levels) { item in
                             VStack(alignment: .leading, spacing: 4) {
-                                HStack { Text(item.1.title).font(.system(size: 13, weight: .bold)); Spacer(); Text(item.0.engine.uppercased()).font(.system(size: 8, weight: .black)).foregroundStyle(.green) }
-                                Text("\(item.1.game) • \(item.1.zone) • \(item.1.acts.count) acts").font(.system(size: 10)).foregroundStyle(.secondary)
-                                Text("Provided by \(item.0.name)").font(.system(size: 9)).foregroundStyle(.tertiary)
+                                HStack { Text(item.level.title).font(.system(size: 13, weight: .bold)); Spacer(); Text(item.mod.engine.uppercased()).font(.system(size: 8, weight: .black)).foregroundStyle(.green) }
+                                Text("\(item.level.game) • \(item.level.zone) • \(item.level.acts.count) acts").font(.system(size: 10)).foregroundStyle(.secondary)
+                                Text("Provided by \(item.mod.name)").font(.system(size: 9)).foregroundStyle(.tertiary)
                             }
                         }
                     }
