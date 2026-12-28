@@ -1,13 +1,14 @@
 #ifndef EMULATOR_HOST_H
 #define EMULATOR_HOST_H
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 bool sonic_emulator_start(const char *rom_path);
 void sonic_emulator_run_frame(void);
 void sonic_emulator_set_paused(bool paused);
 void sonic_emulator_set_button(unsigned button, bool pressed);
-const uint32_t *sonic_emulator_framebuffer(void);
-unsigned sonic_emulator_frame_width(void);
-unsigned sonic_emulator_frame_height(void);
+bool sonic_emulator_copy_frame(uint32_t *destination, size_t capacity, unsigned *width, unsigned *height);
+unsigned sonic_emulator_audio_sample_rate(void);
+void sonic_emulator_read_audio(float *interleaved_stereo, size_t frames);
 void sonic_emulator_shutdown(void);
 #endif
