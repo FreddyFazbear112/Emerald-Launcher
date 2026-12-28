@@ -20,6 +20,9 @@ final class EmulatorRuntime: NSObject, ObservableObject {
     private var audioEngine: AVAudioEngine?
     private var audioSource: AVAudioSourceNode?
     private var stopping = false
+    private var targetFrameInterval: CFTimeInterval = 1.0 / 60.0
+    private var lastDisplayTimestamp: CFTimeInterval = 0
+    private var frameAccumulator: CFTimeInterval = 0
 
     func start(romPath: String) {
         guard !isStarted, !stopping else { return }
@@ -38,17 +41,29 @@ final class EmulatorRuntime: NSObject, ObservableObject {
                     return
                 }
                 self.isStarted = true
+                self.targetFrameInterval = 1.0 / max(20.0, min(240.0, sonic_emulator_frame_rate()))
+                self.lastDisplayTimestamp = 0
+                self.frameAccumulator = 0
                 self.startAudio()
-                let link = CADisplayLink(target: self, selector: #selector(self.displayTick))
-                link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+                let link = CADisplayLink(target: self, selector: #selector(self.displayTick(_:)))
+                link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 120, preferred: 60)
                 link.add(to: .main, forMode: .common)
                 self.displayLink = link
             }
         }
     }
 
-    @objc private func displayTick() {
+    @objc private func displayTick(_ link: CADisplayLink) {
         guard isStarted, !isPaused else { return }
+        if lastDisplayTimestamp == 0 {
+            lastDisplayTimestamp = link.timestamp
+        } else {
+            let elapsed = min(0.1, max(0, link.timestamp - lastDisplayTimestamp))
+            lastDisplayTimestamp = link.timestamp
+            frameAccumulator = min(targetFrameInterval * 2, frameAccumulator + elapsed)
+        }
+        guard frameAccumulator >= targetFrameInterval else { return }
+        frameAccumulator -= targetFrameInterval
         frameLock.lock()
         if frameInFlight {
             frameLock.unlock()
@@ -68,7 +83,9 @@ final class EmulatorRuntime: NSObject, ObservableObject {
             var nextImage: UIImage?
             if copied, width > 0, height > 0 {
                 let byteCount = Int(width * height) * MemoryLayout<UInt32>.size
-                let data = Data(bytes: self.frameBuffer, count: byteCount)
+                let data = self.frameBuffer.withUnsafeBytes { rawBuffer in
+                    Data(rawBuffer.prefix(byteCount))
+                }
                 if let provider = CGDataProvider(data: data as CFData),
                    let cgImage = CGImage(
                     width: Int(width), height: Int(height),
@@ -107,6 +124,8 @@ final class EmulatorRuntime: NSObject, ObservableObject {
         stopping = true
         displayLink?.invalidate()
         displayLink = nil
+        lastDisplayTimestamp = 0
+        frameAccumulator = 0
         audioEngine?.stop()
         audioEngine = nil
         audioSource = nil
