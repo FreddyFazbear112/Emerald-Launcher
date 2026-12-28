@@ -116,9 +116,9 @@ static void load_save_ram(const char *rom_path) {
     if (!memory || size == 0) return;
     FILE *file = fopen(current_sram_path, "rb");
     if (!file) return;
-    size_t read_count = fread(memory, 1, size, file);
+    bool size_matches = fseek(file, 0, SEEK_END) == 0 && ftell(file) == (long)size && fseek(file, 0, SEEK_SET) == 0;
+    if (size_matches) (void)fread(memory, 1, size, file);
     fclose(file);
-    (void)read_count;
 }
 
 void sonic_emulator_save_memory(void) {
@@ -126,11 +126,17 @@ void sonic_emulator_save_memory(void) {
     void *memory = retro_get_memory_data(RETRO_MEMORY_SAVE_RAM);
     size_t size = retro_get_memory_size(RETRO_MEMORY_SAVE_RAM);
     if (!memory || size == 0) return;
-    FILE *file = fopen(current_sram_path, "wb");
+    char temporary_path[PATH_MAX];
+    if (snprintf(temporary_path, sizeof(temporary_path), "%s.tmp", current_sram_path) >= (int)sizeof(temporary_path)) return;
+    FILE *file = fopen(temporary_path, "wb");
     if (!file) return;
-    (void)fwrite(memory, 1, size, file);
-    fflush(file);
-    fclose(file);
+    bool complete = fwrite(memory, 1, size, file) == size && fflush(file) == 0;
+    if (fclose(file) != 0) complete = false;
+    if (complete) {
+        if (rename(temporary_path, current_sram_path) != 0) remove(temporary_path);
+    } else {
+        remove(temporary_path);
+    }
 }
 
 bool sonic_emulator_start(const char *rom_path) {
