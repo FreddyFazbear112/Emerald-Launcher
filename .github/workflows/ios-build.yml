@@ -29,6 +29,8 @@ jobs:
             -DCMAKE_OSX_SYSROOT=iphonesimulator \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
+            -DCMAKE_C_STANDARD=11 \
+            -DCMAKE_C_STANDARD_REQUIRED=ON \
             -DBUILD_SHARED_LIBS=OFF \
             -DUNITY_BUILD=ON
           cmake --build build/clownmdemu-sim --config Release
