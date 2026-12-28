@@ -10,8 +10,20 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - name: Install XcodeGen
         run: brew install xcodegen
+      - name: Build ClownMDEmu for iOS Simulator
+        run: |
+          cmake -S Vendor/clownmdemu-libretro -B build/clownmdemu -G Xcode \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT=iphonesimulator \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DUNITY_BUILD=ON
+          cmake --build build/clownmdemu --config Release
       - name: Generate project
         run: xcodegen generate
       - name: Build simulator target
