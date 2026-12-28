@@ -8,6 +8,10 @@ targets:
     type: application
     platform: iOS
     sources: [Sources]
+    dependencies:
+      - framework: build/PVlibDolphin.xcframework
+        embed: true
+        codeSign: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.freddybear.sonicios
