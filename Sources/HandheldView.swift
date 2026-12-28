@@ -210,7 +210,7 @@ struct HandheldView: View {
                             description: Text("Import your own Genesis ROMs or Sonic Adventure 2: Battle (USA) GameCube disc image from the Library tab.")
                         )
                     } else {
-                        ForEach(library.games) { game in
+                        ForEach(library.games.filter { $0.gameSystem == .genesis }) { game in
                             Button {
                                 showLevels = false
                                 selectedROM = game
@@ -226,6 +226,23 @@ struct HandheldView: View {
                                 }
                             }
                         }
+                    }
+                }
+                Section("CHAO GARDEN DISC") {
+                    ForEach(library.games.filter { $0.gameSystem == .gameCube }) { game in
+                        HStack(spacing: 12) {
+                            Image(systemName: "leaf.fill").foregroundStyle(.cyan)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(game.title).font(.system(size: 13, weight: .bold))
+                                Text("Sonic Adventure 2: Battle • GameCube").font(.system(size: 11)).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text("DOLPHIN").font(.system(size: 8, weight: .black)).foregroundStyle(.secondary)
+                        }
+                    }
+                    if library.games.allSatisfy({ $0.gameSystem != .gameCube }) {
+                        Text("Import your own SA2: Battle (USA) disc image in Library to add the Chao Garden game source.")
+                            .font(.system(size: 11)).foregroundStyle(.secondary)
                     }
                 }
                 Section("LEVEL & ACT CATALOG") {
