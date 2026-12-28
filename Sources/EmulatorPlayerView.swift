@@ -25,7 +25,10 @@ struct EmulatorPlayerView: View {
         }
         .task { emulator.start(romPath: game.fileURL.path) }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { emulator.setPaused(true) }
+            if phase != .active {
+                emulator.saveMemory()
+                emulator.setPaused(true)
+            }
         }
         .onDisappear { emulator.stop() }
         .preferredColorScheme(.dark)
