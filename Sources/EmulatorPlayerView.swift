@@ -7,6 +7,7 @@ struct EmulatorPlayerView: View {
     let game: GameROM
     @Environment(\.dismiss) private var dismiss
     @State private var started = false
+    @State private var isPaused = false
     @State private var error: String?
 
     var body: some View {
@@ -27,7 +28,7 @@ struct EmulatorPlayerView: View {
                         RoundedRectangle(cornerRadius: 14).fill(.black).padding(7)
                         Group {
                             if started {
-                                EmulatorFrameView()
+                                EmulatorFrameView(paused: isPaused)
                                     .aspectRatio(4/3, contentMode: .fit)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                                     .background(.black)
@@ -50,9 +51,15 @@ struct EmulatorPlayerView: View {
                             Text("ORIGINAL GAMEPLAY").font(.system(size: 8, weight: .bold)).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Button { sonic_emulator_set_button(2, true); sonic_emulator_set_button(2, false) } label: {
-                            Image(systemName: "pause.fill").font(.system(size: 12, weight: .black)).frame(width: 38, height: 30).background(.black.opacity(0.12), in: Capsule())
-                        }
+                        Button {
+                            isPaused.toggle()
+                            sonic_emulator_set_paused(isPaused)
+                        } label: {
+                            Label(isPaused ? "RESUME" : "PAUSE", systemImage: isPaused ? "play.fill" : "pause.fill")
+                                .font(.system(size: 8, weight: .black))
+                                .padding(.horizontal, 10).frame(height: 30)
+                                .background(.black.opacity(0.12), in: Capsule())
+                        }.buttonStyle(.plain)
                     }.foregroundStyle(.white).padding(.horizontal, 8).padding(.top, 12)
 
                     Spacer(minLength: 10)
@@ -75,10 +82,12 @@ struct EmulatorPlayerView: View {
             }
         }
         .task {
+            isPaused = false
+            sonic_emulator_set_paused(false)
             started = sonic_emulator_start(game.fileURL.path)
             if !started { error = "This file could not be loaded by the current Mega Drive / Genesis emulator core." }
         }
-        .onDisappear { sonic_emulator_shutdown() }
+        .onDisappear { sonic_emulator_set_paused(false); sonic_emulator_shutdown() }
         .preferredColorScheme(.dark)
     }
 
@@ -101,11 +110,22 @@ struct EmulatorPlayerView: View {
 }
 
 private struct EmulatorFrameView: View {
+    let paused: Bool
+
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: false)) { _ in
-            let _ = sonic_emulator_run_frame()
+        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: paused)) { _ in
+            let _ = paused ? () : sonic_emulator_run_frame()
             if let image = currentImage() {
                 Image(uiImage: image).resizable().interpolation(.none).scaledToFit()
+                    .overlay {
+                        if paused {
+                            Label("PAUSED", systemImage: "pause.fill")
+                                .font(.system(size: 12, weight: .black))
+                                .padding(.horizontal, 14).padding(.vertical, 9)
+                                .background(.black.opacity(0.72), in: Capsule())
+                                .foregroundStyle(.white)
+                        }
+                    }
             } else {
                 Color.black
             }
