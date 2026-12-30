@@ -217,7 +217,9 @@ final class EmulatorRuntime: NSObject, ObservableObject {
                     return noErr
                 }
                 sonic_emulator_read_audio(memory, Int(frameCount))
-                buffers.first?.mDataByteSize = frameCount * 2 * UInt32(MemoryLayout<Float>.size)
+                if buffers.count > 0 {
+                    buffers[0].mDataByteSize = frameCount * 2 * UInt32(MemoryLayout<Float>.size)
+                }
                 return noErr
             }
             engine.attach(source)
