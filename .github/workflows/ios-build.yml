@@ -47,7 +47,7 @@ jobs:
 
       - name: Build Dolphin GameCube core for iPhone and simulator
         run: |
-          python3 Vendor/iridia-dolphin/BuildiOSXCFramework.py --platforms OS64 SIMULATORARM64 -v
+          DOL_PGO=off python3 Vendor/iridia-dolphin/BuildiOSXCFramework.py --platforms OS64 SIMULATORARM64 -v
           test -d Vendor/iridia-dolphin/build/xcframework/PVlibDolphin.xcframework
           mkdir -p build
           cp -R Vendor/iridia-dolphin/build/xcframework/PVlibDolphin.xcframework build/PVlibDolphin.xcframework
