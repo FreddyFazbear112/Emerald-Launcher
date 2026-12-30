@@ -12,9 +12,9 @@ concurrency:
 
 jobs:
   build:
-    # Use the Intel macOS pool as a workaround for the current Apple Silicon runner allocation delays.
+    # Try the older Intel macOS runner pool; the newer macOS 15 pools are not allocating runners.
     # Xcode still cross-compiles the app and native cores for iOS arm64.
-    runs-on: macos-15-intel
+    runs-on: macos-14
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
