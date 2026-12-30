@@ -1,0 +1,84 @@
+name: iOS Build (Runner Recovery)
+on:
+  push:
+    branches: [iphone-development]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build tools
+        run: brew install xcodegen cmake ninja
+
+      - name: Build BlastEm for iPhone
+        run: |
+          mkdir -p build
+          make -C Vendor/blastem-libretro -f Makefile.libretro core platform=ios-arm64 target=libblastem.a APPLE_SDK=iphoneos APPLE_TARGET=arm64-apple-ios17.0
+          cp Vendor/blastem-libretro/libblastem.a build/libblastem-device.a
+
+      - name: Build BlastEm for iOS Simulator
+        run: |
+          make -C Vendor/blastem-libretro clean
+          make -C Vendor/blastem-libretro -f Makefile.libretro core platform=ios-arm64 target=libblastem.a APPLE_SDK=iphonesimulator APPLE_TARGET=arm64-apple-ios17.0-simulator
+          cp Vendor/blastem-libretro/libblastem.a build/libblastem-sim.a
+
+      - name: Remove unsupported Dolphin compiler tuning flag
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          script = Path('Vendor/iridia-dolphin/BuildiOSXCFramework.py')
+          source = script.read_text()
+          if '-mtune=apple-a18' not in source:
+              raise SystemExit('Expected unsupported -mtune=apple-a18 flag was not found; inspect the pinned Dolphin submodule before building.')
+          script.write_text(source.replace('-mtune=apple-a18', ''))
+          PY
+
+      - name: Disable stale Dolphin PGO profile and clean native build caches
+        run: |
+          rm -f Vendor/iridia-dolphin/pgo/iridia.profdata
+          rm -rf Vendor/iridia-dolphin/build-iphoneos-Release
+          rm -rf Vendor/iridia-dolphin/build-iphonesimulator-Release
+          if grep -R -- '-fprofile-use=' Vendor/iridia-dolphin/build-iphoneos-Release Vendor/iridia-dolphin/build-iphonesimulator-Release 2>/dev/null; then
+            echo "Stale PGO flags remain in Dolphin build cache."
+            exit 1
+          fi
+
+      - name: Build Dolphin GameCube core for iPhone and simulator
+        run: |
+          DOL_PGO=off python3 Vendor/iridia-dolphin/BuildiOSXCFramework.py --platforms OS64 SIMULATORARM64 --clean -v
+          test -d Vendor/iridia-dolphin/build/xcframework/PVlibDolphin.xcframework
+          mkdir -p build
+          cp -R Vendor/iridia-dolphin/build/xcframework/PVlibDolphin.xcframework build/PVlibDolphin.xcframework
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build iOS Simulator
+        run: |
+          xcodebuild -project SonicIOS.xcodeproj -scheme SonicIOS \
+            -sdk iphonesimulator -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
+
+      - name: Archive for physical iPhone (unsigned)
+        run: |
+          xcodebuild -project SonicIOS.xcodeproj -scheme SonicIOS \
+            -sdk iphoneos -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/SonicIOS.xcarchive \
+            CODE_SIGNING_ALLOWED=NO archive
+
+      - name: Upload unsigned iOS archive
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Emerald-Launcher-unsigned-xcarchive
+          path: build/SonicIOS.xcarchive
+          if-no-files-found: error
+          retention-days: 7
